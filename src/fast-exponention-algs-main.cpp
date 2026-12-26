@@ -101,13 +101,14 @@ int main() {
 	// algorithms
 	vector<ExpAlg*> expAlgs;
 
+	Adelier::Euclid* euclidAlg = new Adelier::Euclid(250, new Adelier::NtlExpAlg());
 	FieroSpirit::limali* limaliAlg = new FieroSpirit::limali();
 	WrapYakobi* yakobiAlg = new WrapYakobi(new Yakobi());
 	WrapHiro* hiroAlg = new WrapHiro(new Kunihero());
 
 	expAlgs.push_back(new Adelier::RightToLeft());
 	expAlgs.push_back(new Adelier::FloatingWindowUnsigned(8));
-	expAlgs.push_back(new Adelier::Euclid(250, new Adelier::NtlExpAlg()));
+	expAlgs.push_back(euclidAlg);
 	expAlgs.push_back(new Veremeenko::Yao(2, 2048));  // bit_length_of_numeral_system_base, max_n_bit_length
 	expAlgs.push_back(new Veremeenko::LeftToRight());
 	expAlgs.push_back(limaliAlg);
@@ -132,6 +133,9 @@ int main() {
 	testsOk = ExpAlgTests::testEdgeCases(limaliAlg) && testsOk;
 	testsOk = ExpAlgTests::testLarge2048Bit(limaliAlg) && testsOk;
 	testsOk = ExpAlgTests::testFixedBaseRepeated(limaliAlg) && testsOk;
+	testsOk = ExpAlgTests::testEdgeCases(euclidAlg) && testsOk;
+	testsOk = ExpAlgTests::testLarge2048Bit(euclidAlg) && testsOk;
+	testsOk = ExpAlgTests::testFixedBaseRepeated(euclidAlg) && testsOk;
 	testsOk = ExpAlgTests::testEdgeCases(yakobiAlg) && testsOk;
 	testsOk = ExpAlgTests::testLarge2048Bit(yakobiAlg) && testsOk;
 	testsOk = ExpAlgTests::testEdgeCases(hiroAlg) && testsOk;
