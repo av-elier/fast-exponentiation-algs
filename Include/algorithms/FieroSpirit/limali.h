@@ -11,7 +11,6 @@
 #include <NTL/ZZ_p.h>
 #include <NTL/ZZ.h>
 #include <vector>
-#include <map>
 #include <cmath>
 #include "ExpAlgInterfaces.h"
 using namespace std;
@@ -33,6 +32,7 @@ private:
 	ZZ p;
 	ZZ n;
 	ZZ_p x;
+	ZZ_p x_top;
 
 	//method's auxilary variables and structures
 	int h;
@@ -40,8 +40,7 @@ private:
 	int v;
 	int r;
 	int l;
-	map< pair<int,int> , ZZ_p > G;
-	vector<int> nbin;
+	vector< vector<ZZ_p> > G;
 
 
 	/*------- auxiliary functions -------*/
@@ -55,24 +54,15 @@ private:
 
 	inline ZZ_p square(ZZ_p a)
 	//���������� � ������� �������� � �� ��������� ���� F_p
-		{return a*a;}
+		{return sqr(a);}
 	/*------- auxiliary functions have ended-------*/
 
-
-	template <typename T>
-	void dec_base( T i, vector<int> &bin  );
-	//represents decimal number n in binary nubmber system(notation)
-	//lowest degree is located in the very first element of bin
-	//the highest in the last respectievely
-
-	ZZ_p xdegree( ZZ_p x , int xdeg );
-	//x^xdeg
 
 	int pow2( unsigned int P);
 //2^P
 
 	void gcomputing(ZZ_p x);
-	//filling the map with computed values of G(j,i), where
+	//filling the table with computed values of G[j][i], where
 	//j in [0,v-1] ; i in [0, 2^h - 1]
 
 };

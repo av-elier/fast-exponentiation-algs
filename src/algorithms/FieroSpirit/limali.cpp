@@ -12,6 +12,7 @@
 namespace FieroSpirit {
 
 limali::limali()
+	: h(0), a(0), v(0), r(0), l(0)
 {
 	setAuthor(L"FieroSpirit");
 	setMethod(L"LimaLi");
@@ -23,123 +24,109 @@ limali::~limali()
 	G.clear();
 }
 
-
-template <typename T>
-void limali::dec_base( T i, vector<int> &bin  )
-//represents decimal number n in binary nubmber system(notation)
-//lowest degree is located in the very first element of bin
-//the highest in the last respectievely
-{
-	if ( i == 0 ) 
-		bin.push_back(0);
-	while( i >=1 )
-	{
-		bin.push_back( (i % 2) );
-		i = i/2;
-	}
-}
-
-
-
-ZZ_p limali::xdegree( ZZ_p x , int xdeg )
-//x^xdeg
-{
-	ZZ_p res = conv<ZZ_p>(1) ;
-	for ( int i = 0 ; i < xdeg ; i++ )
-		res = product(res,x);
-	return res;
-}
-
-
 inline int limali::pow2( unsigned int P)
 //2^P
 {
 	return 1<<P;
-//	int r = 1; // ��� ������� = 0 ��������� ����� 1
-//		for (; P-- > 0;)
-//			r *= 2;
-//	return r;
 }
-
 
 void limali::precalc(ZZ_p x)
 {
-	//xn = conv<ZZ_p>(0);
-	//dec_base( n , nbin ) ;
-	dec_base( ZZ_p::modulus() , nbin ) ;
-	//dec_base( conv<ZZ>(4) , nbin ) ;
-	l = nbin.size(); nbin.clear();
-	h = (int)ceil( 0.001*l/2 );
-	a = l/h;
-	v = h = (int)ceil( 0.001*a/2 );
-//	h = (int)ceil( 0.1*l/2 );
-//	a = l/h;
-//	v = h = (int)ceil( 0.1*a/2 );
-	r = a/v; 
+	this->x = x;
+	p = ZZ_p::modulus();
+	l = NumBits(p);
+	if (l < 1)
+		l = 1;
+
+	if (l >= 256) {
+		h = 6;
+		v = 4;
+	} else if (l >= 32) {
+		h = 4;
+		v = 2;
+	} else if (l >= 4) {
+		h = 2;
+		v = 2;
+	} else {
+		h = 1;
+		v = 1;
+	}
+
+	r = (l + h * v - 1) / (h * v);
+	a = v * r;
+	G.clear();
 	gcomputing(x);
 }
 
 void limali::gcomputing(ZZ_p x)
-//filling the map with computed values of G(j,i), where
+//filling the table with computed values of G[j][i], where
 //j in [0,v-1] ; i in [0, 2^h - 1]
 {
-	vector<int> ibin;
-	ZZ_p temp = conv<ZZ_p>(1);
-	for ( int i = 0 ; i <= pow2(h) - 1 ; i++ )
-	{
-		dec_base( i , ibin );
-		for ( int j = 0 ; j < v ; j++ )
-		{
-			for ( int s = 0 ; s < h ; s++ )
-			{
-			try 
-			{
-				if ( ibin.at(s) == 1 )
-					G[make_pair(j,i)] = xdegree( xdegree( x,pow2( a*s ) ) , pow2 ( j*r ) ); 
-				else  
-					G[make_pair(j,i)] = conv<ZZ_p>(1);
-			 }
-			catch (int )// (const std::out_of_range& oor)
-			{
-				//std::cerr << "Out of Range error: " << oor.what() << '\n';
-				  G[make_pair(j,i)] = conv<ZZ_p>(1);
-			}
+	vector< vector<ZZ_p> > bases(h, vector<ZZ_p>(v));
+	ZZ_p cur = x;
+	for (int s = 0; s < h; ++s) {
+		for (int j = 0; j < v; ++j) {
+			bases[s][j] = cur;
+			for (int t = 0; t < r; ++t) {
+				sqr(cur, cur);
 			}
 		}
-		ibin.clear();
+	}
+	x_top = cur;
+
+	int tableSize = pow2(h);
+	G.assign(v, vector<ZZ_p>(tableSize, conv<ZZ_p>(1)));
+	for (int j = 0; j < v; ++j) {
+		for (int i = 1; i < tableSize; ++i) {
+			int s = 0;
+			while (((i >> s) & 1) == 0)
+				++s;
+			int prev = i ^ pow2(s);
+			if (prev == 0)
+				G[j][i] = bases[s][j];
+			else
+				G[j][i] = product(G[j][prev], bases[s][j]);
+		}
 	}
 }
 
-
-
 ZZ_p limali::exp(ZZ n)
 {
-	ZZ_p y = conv<ZZ_p>(1);
-	dec_base( n , nbin ) ;
-	int i;
+	if (IsZero(n))
+		return conv<ZZ_p>(1);
 
-	for ( int k = r-1 ; k>= 0 ; k-- )
-	{
+	ZZ_p y = conv<ZZ_p>(1);
+	long nBits = NumBits(n);
+
+	for (int k = r - 1; k >= 0; --k) {
 		y = square(y);
-		for ( int j = v-1 ; j>= 0 ; j-- )
-		{
-			i = 0;
-			for ( int s = 0 ; s < h ; s++ )
-			{
-				int index = a*s + j*r + k ;
-				if ( index < nbin.size() )
-				{
-					i = i + nbin[ index ]*pow2(s);
+		for (int j = v - 1; j >= 0; --j) {
+			int i = 0;
+			for (int s = 0; s < h; ++s) {
+				long index = (long)a * s + (long)j * r + k;
+				if (index < nBits && bit(n, index) != 0) {
+					i |= pow2(s);
 				}
-				//else_if n_index = 0
-				
 			}
-			y = product(y,G[make_pair(j,i)]);
+			if (i != 0)
+				y = product(y, G[j][i]);
 		}
-		
 	}
-	//xn = y;
-	nbin.clear();
+
+	// Handle exponents wider than the precomputed comb span (h * a bits)
+	long span = (long)h * a;
+	if (nBits > span) {
+		ZZ_p high = conv<ZZ_p>(1);
+		ZZ_p cur = x_top;
+		for (long idx = span; idx < nBits; ++idx) {
+			if (bit(n, idx) != 0)
+				high = product(high, cur);
+			if (idx + 1 < nBits)
+				sqr(cur, cur);
+		}
+		y = product(y, high);
+	}
+
 	return y;
 }
 

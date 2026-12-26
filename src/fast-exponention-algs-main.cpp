@@ -101,12 +101,14 @@ int main() {
 	// algorithms
 	vector<ExpAlg*> expAlgs;
 
+	FieroSpirit::limali* limaliAlg = new FieroSpirit::limali();
+
 	expAlgs.push_back(new Adelier::RightToLeft());
 	expAlgs.push_back(new Adelier::FloatingWindowUnsigned(8));
 	expAlgs.push_back(new Adelier::Euclid(250, new Adelier::NtlExpAlg()));
 	expAlgs.push_back(new Veremeenko::Yao(2, 2048));  // bit_length_of_numeral_system_base, max_n_bit_length
 	expAlgs.push_back(new Veremeenko::LeftToRight());
-	expAlgs.push_back(new FieroSpirit::limali());
+	expAlgs.push_back(limaliAlg);
 	expAlgs.push_back(new FieroSpirit::brower());
 	expAlgs.push_back(new Valtonis::SlidingWindowSignExponentation(8)); // Zp - field only
 	expAlgs.push_back(new Ilona::Montgomeri());
@@ -124,7 +126,11 @@ int main() {
 	//	expAlgs.push_back(new dvork1ng::MultiExpUnsigned());
 
 	//Tests
-	if (!ExpAlgTests::testAll(expAlgs))
+	bool testsOk = ExpAlgTests::testAll(expAlgs);
+	testsOk = ExpAlgTests::testEdgeCases(limaliAlg) && testsOk;
+	testsOk = ExpAlgTests::testLarge2048Bit(limaliAlg) && testsOk;
+	testsOk = ExpAlgTests::testFixedBaseRepeated(limaliAlg) && testsOk;
+	if (!testsOk)
 		return -1; // пока не пройдёт все тесты нет смысла идти дальше
 
 	// smart profiling
