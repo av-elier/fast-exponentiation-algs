@@ -101,6 +101,7 @@ int main() {
 	// algorithms
 	vector<ExpAlg*> expAlgs;
 
+	Adelier::RightToLeft* adelierRtlAlg = new Adelier::RightToLeft();
 	Adelier::FloatingWindowUnsigned* floatingWindowAlg = new Adelier::FloatingWindowUnsigned(8);
 	Adelier::Euclid* euclidAlg = new Adelier::Euclid(250, new Adelier::NtlExpAlg());
 	Veremeenko::Yao* yaoAlg = new Veremeenko::Yao(2, 2048);  // bit_length_of_numeral_system_base, max_n_bit_length
@@ -113,8 +114,10 @@ int main() {
 	Ilona::BrowerSigned* ilonaBrowerAlg = new Ilona::BrowerSigned();
 	WrapYakobi* yakobiAlg = new WrapYakobi(new Yakobi());
 	WrapHiro* hiroAlg = new WrapHiro(new Kunihero());
+	Popova::ShamirUnsigned* popovaShamirAlg = new Popova::ShamirUnsigned();
+	Adelier::NtlExpAlg* ntlAlg = new Adelier::NtlExpAlg();
 
-	expAlgs.push_back(new Adelier::RightToLeft());
+	expAlgs.push_back(adelierRtlAlg);
 	expAlgs.push_back(floatingWindowAlg);
 	expAlgs.push_back(euclidAlg);
 	expAlgs.push_back(yaoAlg);
@@ -127,50 +130,31 @@ int main() {
 	expAlgs.push_back(ilonaBrowerAlg);
 	expAlgs.push_back(yakobiAlg);
 	expAlgs.push_back(hiroAlg);
-	expAlgs.push_back(new Adelier::NtlExpAlg());
+	expAlgs.push_back(popovaShamirAlg);
+	expAlgs.push_back(ntlAlg);
 
 
-	// векторные
-	//expAlgs.push_back(new Popova::ShamirUnsigned());
+	// векторные (мульти-экспоненцирование тестируется в ExpAlgTests::testVectorAlgos())
 	//expAlgs.push_back(new Valtonis::ShamirSign());
-	//	expAlgs.push_back(new dvork1ng::MultiExpSigned());
-	//	expAlgs.push_back(new dvork1ng::MultiExpUnsigned());
+	//expAlgs.push_back(new dvork1ng::MultiExpSigned());
+	//expAlgs.push_back(new dvork1ng::MultiExpUnsigned());
 
 	//Tests
 	bool testsOk = ExpAlgTests::testAll(expAlgs);
-	testsOk = ExpAlgTests::testEdgeCases(limaliAlg) && testsOk;
-	testsOk = ExpAlgTests::testLarge2048Bit(limaliAlg) && testsOk;
+	for (size_t i = 0; i < expAlgs.size(); ++i) {
+		testsOk = ExpAlgTests::testEdgeCases(expAlgs[i]) && testsOk;
+		testsOk = ExpAlgTests::testLarge2048Bit(expAlgs[i]) && testsOk;
+	}
 	testsOk = ExpAlgTests::testFixedBaseRepeated(limaliAlg) && testsOk;
-	testsOk = ExpAlgTests::testEdgeCases(euclidAlg) && testsOk;
-	testsOk = ExpAlgTests::testLarge2048Bit(euclidAlg) && testsOk;
 	testsOk = ExpAlgTests::testFixedBaseRepeated(euclidAlg) && testsOk;
-	testsOk = ExpAlgTests::testEdgeCases(floatingWindowAlg) && testsOk;
-	testsOk = ExpAlgTests::testLarge2048Bit(floatingWindowAlg) && testsOk;
-	testsOk = ExpAlgTests::testEdgeCases(yaoAlg) && testsOk;
-	testsOk = ExpAlgTests::testLarge2048Bit(yaoAlg) && testsOk;
 	testsOk = ExpAlgTests::testFixedBaseRepeated(yaoAlg) && testsOk;
-	testsOk = ExpAlgTests::testEdgeCases(veremeenkoLtrAlg) && testsOk;
-	testsOk = ExpAlgTests::testLarge2048Bit(veremeenkoLtrAlg) && testsOk;
-	testsOk = ExpAlgTests::testEdgeCases(montgomeriAlg) && testsOk;
-	testsOk = ExpAlgTests::testLarge2048Bit(montgomeriAlg) && testsOk;
-	testsOk = ExpAlgTests::testEdgeCases(ygazaryanRtlAlg) && testsOk;
-	testsOk = ExpAlgTests::testLarge2048Bit(ygazaryanRtlAlg) && testsOk;
-	testsOk = ExpAlgTests::testEdgeCases(ilonaBrowerAlg) && testsOk;
-	testsOk = ExpAlgTests::testLarge2048Bit(ilonaBrowerAlg) && testsOk;
-	testsOk = ExpAlgTests::testEdgeCases(fieroBrowerAlg) && testsOk;
-	testsOk = ExpAlgTests::testLarge2048Bit(fieroBrowerAlg) && testsOk;
-	testsOk = ExpAlgTests::testEdgeCases(slidingSignAlg) && testsOk;
-	testsOk = ExpAlgTests::testLarge2048Bit(slidingSignAlg) && testsOk;
-	testsOk = ExpAlgTests::testEdgeCases(yakobiAlg) && testsOk;
-	testsOk = ExpAlgTests::testLarge2048Bit(yakobiAlg) && testsOk;
-	testsOk = ExpAlgTests::testEdgeCases(hiroAlg) && testsOk;
-	testsOk = ExpAlgTests::testLarge2048Bit(hiroAlg) && testsOk;
 	{
 		Yakobi yakobiFixed;
 		Kunihero hiroFixed;
 		testsOk = ExpAlgTests::testFixedPowerRepeated(&yakobiFixed) && testsOk;
 		testsOk = ExpAlgTests::testFixedPowerRepeated(&hiroFixed) && testsOk;
 	}
+	testsOk = ExpAlgTests::testVectorAlgos() && testsOk;
 	if (!testsOk)
 		return -1; // пока не пройдёт все тесты нет смысла идти дальше
 

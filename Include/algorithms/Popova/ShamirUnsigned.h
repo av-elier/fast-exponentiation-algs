@@ -1,6 +1,8 @@
 #ifndef SAMIRUNSIGNED_H
 #define SAMIRUNSIGNED_H
 
+#include <vector>
+
 #include "NTL/ZZ.h"
 #include "NTL/ZZ_p.h"
 
@@ -17,7 +19,7 @@ public:
 
     void precalculate(ZZ_p x, ZZ exponent);
 	long FromDecToAny(ZZ exponent, ZZ base);
-	void VectInvert(ZZ* v, long size);
+	void VectInvert(const std::vector<ZZ>& v);
 	ZZ_p xInDegBase(ZZ_p x, ZZ base);
 	void xseqCalc(ZZ_p x, ZZ base, long size);
 	void gseqCalc(ZZ_p x, ZZ base, long size);
@@ -28,9 +30,9 @@ public:
 private:
     long gsize;
 	long r;
-    ZZ_p* gseq;
-	ZZ_p* xseq;
-	ZZ* nseq;
+    std::vector<ZZ_p> gseq;
+	std::vector<ZZ_p> xseq;
+	std::vector<ZZ> nseq;
 };
 
 }

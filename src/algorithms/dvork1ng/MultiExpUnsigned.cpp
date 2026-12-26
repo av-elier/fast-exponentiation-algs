@@ -5,7 +5,7 @@ namespace dvork1ng
 	MultiExpUnsigned::MultiExpUnsigned()
 	{
 		setAuthor(L"dvork1ng");
-		setMethod(L"MultiExpSigned");
+		setMethod(L"MultiExpUnsigned");
 	}
 
 	MultiExpUnsigned::~MultiExpUnsigned()
@@ -14,21 +14,6 @@ namespace dvork1ng
 
 	ZZ MultiExpUnsigned::ExpandMinExp(ZZ lessExp, ZZ bigExp)
 	{
-		int minLength = NumBits(lessExp);
-		int maxLength = NumBits(bigExp);
-
-		lessExp.SetSize(maxLength);
-
-		while (minLength < maxLength)
-		{
-			minLength++;
-			if (bit(lessExp, minLength))
-			{
-				SwitchBit(lessExp, minLength);
-			}
-			
-		}
-		
 		return lessExp;
 	}
 
@@ -39,26 +24,19 @@ namespace dvork1ng
 
 	ZZ_p MultiExpUnsigned::exp(ZZ_p x, ZZ exp, ZZ_p x1, ZZ exp1)
 	{
+		if (IsZero(exp) && IsZero(exp1))
+			return conv<ZZ_p>(1);
+		if ((IsZero(x) && !IsZero(exp)) || (IsZero(x1) && !IsZero(exp1)))
+			return conv<ZZ_p>(0);
+
+		precalculate(x, x1);
 		ZZ_p result = conv<ZZ_p>(1);
 
 		int l = NumBits(exp) > NumBits(exp1) ? NumBits(exp) : NumBits(exp1);
 
-		if (NumBits(exp) != NumBits(exp1))
-		{
-			if (NumBits(exp) == l)
-			{
-				exp1 = ExpandMinExp(exp1, exp);
-			}
-			else
-			{
-				exp = ExpandMinExp(exp, exp1);
-			}
-		}
-
-
 		for (int i = l - 1; i >= 0; --i)
 		{
-			result *= result;
+			sqr(result, result);
 			if (bit(exp, i) == 1 && bit(exp1, i) == 1)
 			{
 				result *= xx1;

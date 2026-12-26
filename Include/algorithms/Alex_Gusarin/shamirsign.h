@@ -22,6 +22,7 @@ public:
     unsigned long long getMaxNAFLength();
 private:
     char size;//количество сомножителей
+    char capacity;
     NAFRepresentation* NAFs;
     NTL::ZZ_p* xWithNegativeDeg;//x0^(-1),x1^(-1),...
     long long gSize;
