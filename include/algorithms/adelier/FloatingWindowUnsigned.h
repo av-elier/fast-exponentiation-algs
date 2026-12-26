@@ -29,8 +29,8 @@ private:
 	long windowMask;
 	void setWindowSize(int windowSize);
 
-	// x^odd = oddBaseDegrees[(odd+1)/2]
-	vector<ZZ_p*> oddBaseDegrees;
+	// x^odd = oddBaseDegrees[(odd - 1) / 2]
+	vector<ZZ_p> oddBaseDegrees;
 
 	void calculateOddBaseDegrees(ZZ_p x);
 };
