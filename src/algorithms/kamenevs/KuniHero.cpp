@@ -1,21 +1,32 @@
 #include "algorithms/kamenevs/KuniHero.h"
 #include <algorithm>
 
+Kunihero::Kunihero(int k) : k(k)
+{
+	setAuthor(L"Kamenevs");
+	setMethod(L"Kunihiro");
+}
+
 vector<string>* Kunihero::create_str_dicitionary(string s)
 {
+	if (s.empty())
+		return new vector<string>();
+
 	double p = 0;
-	for (int i = 0; i < s.length(); ++i)
+	for (size_t i = 0; i < s.length(); ++i)
 		p+=s[i] - 48;
 	p /= s.length();
-	double q = 1 - p;
 
 	Node* n = fill(k,p);
 	
 	vector<string>* res = (n->get_paths());
+	delete n;
 	
-	for (int i = 0; i < res->size(); ++i)
+	for (size_t i = 0; i < res->size(); ++i)
 	{
-		(*res)[i] = (*res)[i].substr(0,(*res)[i].find_last_of("1")+1).c_str();
+		size_t lastOne = (*res)[i].find_last_of("1");
+		if (lastOne != string::npos)
+			(*res)[i] = (*res)[i].substr(0, lastOne + 1);
 	}
 	return res;
 }

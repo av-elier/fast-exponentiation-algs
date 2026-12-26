@@ -40,6 +40,7 @@ bool Node::IsLeaf()
 Node::Node(int value)
 {
 	this->value = value;
+	this->propagation = 0;
 	left = 0;
 	right = 0;
 }
@@ -54,8 +55,15 @@ Node::Node(int value, double propagation)
 Node::Node(int value, bool left, bool right)
 {
 	this->value = value;
+	this->propagation = 0;
 	this->left = new Node(left);
-	this->right = new Node(left);
+	this->right = new Node(right);
+}
+
+Node::~Node()
+{
+	delete left;
+	delete right;
 }
 
 void Node::add_left(bool value)
@@ -75,23 +83,24 @@ long Node::leafs_count()
 
 Node* fill(int count, double propagationOfOne)
 {
-	vector<int> v;
-
 	Node* n = new Node(1);
 	n->propagation = 1;
 	Node* res = n;
-	list<int> l;
+	if (count <= 0)
+		return res;
 
-	list<Node*>* nodes = new list<Node*>();
+	list<Node*> nodes;
 	while (res->leafs_count()<=count)
 	{
 		n->left = new Node(0,(1 - propagationOfOne) * n->propagation);
-		nodes->push_back(n->left);
+		nodes.push_back(n->left);
 		n->right = new Node(1,propagationOfOne * n->propagation);
-		nodes->push_back(n->right);
-		nodes->sort(compare);
-		n = nodes->front(); 
-		nodes->pop_front();
+		nodes.push_back(n->right);
+		nodes.sort(compare);
+		if (nodes.empty())
+			break;
+		n = nodes.front(); 
+		nodes.pop_front();
 	}
 	return res;
 }

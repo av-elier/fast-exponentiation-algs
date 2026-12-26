@@ -5,7 +5,12 @@
 
 
 WrapHiro::WrapHiro(Kunihero *kunihiro){
-	this->kunihiro = *kunihiro;
+	setAuthor(L"Kamenevs");
+	setMethod(L"Kunihiro");
+	if (kunihiro != nullptr) {
+		this->kunihiro = *kunihiro;
+		delete kunihiro;
+	}
 }
 
 WrapHiro::~WrapHiro() {

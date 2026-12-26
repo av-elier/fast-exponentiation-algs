@@ -8,6 +8,7 @@ class Kunihero : public DictionaryAlg
 	
 public:
 	int k;
+	Kunihero(int k = 5);
 	vector<string>* create_str_dicitionary(string s);
 	vector<ZZ>* create_num_dicitionary(vector<string>& strs);
 };

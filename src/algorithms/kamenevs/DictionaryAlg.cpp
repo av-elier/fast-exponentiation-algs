@@ -2,6 +2,8 @@
 
 void DictionaryAlg::create_elem(ZZ exponent)
 {
+	if (IsZero(exponent))
+		return;
 	for (int i = 0; i < chain.link.size(); ++i)
 		if (exponent == chain.link[i].chain_v)
 			return;
@@ -78,19 +80,22 @@ void DictionaryAlg::create_elem(ZZ exponent)
 				if (chain.link[ind].chain_v==res)
 					break;
 		res += this->chain.link[index].chain_v;
-		Chain::Link link;
-		link.start = ind;
-		link.end = index;
-		link.chain_v = res;
-		string s;
-		for (int i = NumBits(res) - 1; i >= 0; --i)
-			s += bit(res,i) + 48;
-		link.bits = s;
-		if (chain.Add(link))
+		if (ind >= 0)
 		{
-			//cout<<res<<endl;
-			if (NumBits(res)>k)
-				k = NumBits(res);
+			Chain::Link link;
+			link.start = ind;
+			link.end = index;
+			link.chain_v = res;
+			string s;
+			for (int i = NumBits(res) - 1; i >= 0; --i)
+				s += bit(res,i) + 48;
+			link.bits = s;
+			if (chain.Add(link))
+			{
+				//cout<<res<<endl;
+				if (NumBits(res)>k)
+					k = NumBits(res);
+			}
 		}
 		start += max;
 		while (start < sBits.length() && sBits[start] == '0')
@@ -128,35 +133,65 @@ void DictionaryAlg::create_elem(ZZ exponent)
 }
 void DictionaryAlg::create_chain(ZZ exponent)
 {
+	if (IsZero(exponent))
+		return;
 	string sBits = "";
 	for (int i = NumBits(exponent) - 1; i >= 0 ; --i)
 			sBits+=(bit(exponent,i) + 48);
 	//cout<<sBits.c_str()<<endl;
-	vector<string> strDictionary = *create_str_dicitionary(sBits);
-	vector<ZZ> dictionary = *create_num_dicitionary(strDictionary);
+	vector<string>* strDictionary = create_str_dicitionary(sBits);
+	vector<ZZ>* dictionary = create_num_dicitionary(*strDictionary);
 
-	for (int i = 0; i < strDictionary.size(); ++i)
+	for (size_t i = 0; i < dictionary->size(); ++i)
 	{
-		create_elem(dictionary[i]);
+		if ((*dictionary)[i] <= exponent)
+			create_elem((*dictionary)[i]);
 	}
+	delete dictionary;
+	delete strDictionary;
 	create_elem(exponent);
+	targetIndex = chain.Size() - 1;
+	for (int i = 0; i < chain.Size(); ++i)
+	{
+		if (chain.link[i].chain_v == exponent)
+		{
+			targetIndex = i;
+			break;
+		}
+	}
 	
 }
 
 ZZ_p DictionaryAlg::precalc(ZZ exponent)
 {
+	chain.link.clear();
+	Chain::Link initial;
+	initial.chain_v = 1;
+	initial.bits = "1";
+	initial.start = 0;
+	initial.end = 0;
+	chain.link.push_back(initial);
+	targetIndex = 0;
+
+	if (IsZero(exponent))
+	{
+		isZeroExp = true;
+		return conv<ZZ_p>(1);
+	}
+	isZeroExp = false;
 	create_chain(exponent);
 	return conv<ZZ_p>(0);
 }
 
 ZZ_p DictionaryAlg::exp(ZZ_p base)
 {
-	Chain v = this->chain;
-	ZZ_p *result = new ZZ_p[v.Size()+1];
+	if (isZeroExp || chain.Size() == 0)
+		return conv<ZZ_p>(1);
+	vector<ZZ_p> result(chain.Size());
 	result[0] = base;
-	for (int i = 1; i < v.Size(); ++i) 
+	for (int i = 1; i < chain.Size(); ++i) 
 	{
-		result[i] = result[v.link[i].start]*result[v.link[i].end];
+		result[i] = result[chain.link[i].start]*result[chain.link[i].end];
 	}
-	return result[v.Size()-1];
+	return result[targetIndex];
 }

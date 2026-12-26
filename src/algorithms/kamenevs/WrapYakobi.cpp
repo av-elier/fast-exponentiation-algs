@@ -10,7 +10,12 @@
 
 
 WrapYakobi::WrapYakobi(Yakobi *yakobi){
-	this->yakobi = *yakobi;
+	setAuthor(L"Kamenevs");
+	setMethod(L"Yakobi");
+	if (yakobi != nullptr) {
+		this->yakobi = *yakobi;
+		delete yakobi;
+	}
 }
 
 WrapYakobi::~WrapYakobi() {

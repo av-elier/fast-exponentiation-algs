@@ -22,6 +22,8 @@ class Node {
 
 		Node(int value, bool left, bool right);
 
+		~Node();
+
 		void add_left(bool value);
 
 		void add_right(bool value);

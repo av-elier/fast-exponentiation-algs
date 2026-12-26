@@ -102,6 +102,8 @@ int main() {
 	vector<ExpAlg*> expAlgs;
 
 	FieroSpirit::limali* limaliAlg = new FieroSpirit::limali();
+	WrapYakobi* yakobiAlg = new WrapYakobi(new Yakobi());
+	WrapHiro* hiroAlg = new WrapHiro(new Kunihero());
 
 	expAlgs.push_back(new Adelier::RightToLeft());
 	expAlgs.push_back(new Adelier::FloatingWindowUnsigned(8));
@@ -114,8 +116,8 @@ int main() {
 	expAlgs.push_back(new Ilona::Montgomeri());
 	expAlgs.push_back(new YGazaryan::RightToLeft());
 	expAlgs.push_back(new Ilona::BrowerSigned());
-	expAlgs.push_back(new WrapYakobi(new Yakobi()));
-	expAlgs.push_back(new WrapHiro(new Kunihero()));
+	expAlgs.push_back(yakobiAlg);
+	expAlgs.push_back(hiroAlg);
 	expAlgs.push_back(new Adelier::NtlExpAlg());
 
 
@@ -130,6 +132,16 @@ int main() {
 	testsOk = ExpAlgTests::testEdgeCases(limaliAlg) && testsOk;
 	testsOk = ExpAlgTests::testLarge2048Bit(limaliAlg) && testsOk;
 	testsOk = ExpAlgTests::testFixedBaseRepeated(limaliAlg) && testsOk;
+	testsOk = ExpAlgTests::testEdgeCases(yakobiAlg) && testsOk;
+	testsOk = ExpAlgTests::testLarge2048Bit(yakobiAlg) && testsOk;
+	testsOk = ExpAlgTests::testEdgeCases(hiroAlg) && testsOk;
+	testsOk = ExpAlgTests::testLarge2048Bit(hiroAlg) && testsOk;
+	{
+		Yakobi yakobiFixed;
+		Kunihero hiroFixed;
+		testsOk = ExpAlgTests::testFixedPowerRepeated(&yakobiFixed) && testsOk;
+		testsOk = ExpAlgTests::testFixedPowerRepeated(&hiroFixed) && testsOk;
+	}
 	if (!testsOk)
 		return -1; // пока не пройдёт все тесты нет смысла идти дальше
 
