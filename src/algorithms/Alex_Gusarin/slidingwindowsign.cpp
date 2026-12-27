@@ -33,10 +33,14 @@ void SlidingWindowSignExponentation::precalculate(const ZZ_p& x)
     if(ws > k)
     {
         k = ws;
-        precalcValuesSize = 1 << k;
+        // Maximum odd magnitude representable in a k-bit NAF window
+        unsigned long long maxOdd = (1ULL << (k + 1)) / 3;
+        if((maxOdd & 1ULL) == 0)
+            maxOdd -= 1;
+        precalcValuesSize = maxOdd / 2 + 1;
         delete []precalcValuesWithPositiveDeg;
         delete []precalcValuesWithNegativeDeg;
-        precalcValuesWithPositiveDeg = new ZZ_p[precalcValuesSize - 1];
+        precalcValuesWithPositiveDeg = new ZZ_p[precalcValuesSize > 1 ? precalcValuesSize - 1 : 1];
         precalcValuesWithNegativeDeg = new ZZ_p[precalcValuesSize];
     }
     else
@@ -45,15 +49,17 @@ void SlidingWindowSignExponentation::precalculate(const ZZ_p& x)
     }
 
     ZZ_p factor = sqr(x);
-    precalcValuesWithPositiveDeg[0] = x * factor;
-    for(long long i = 1; i < precalcValuesSize - 1; i++)
+    if(precalcValuesSize > 1)
     {
-        precalcValuesWithPositiveDeg[i] = precalcValuesWithPositiveDeg[i-1] * factor;
+        precalcValuesWithPositiveDeg[0] = x * factor;
+        for(unsigned long long i = 1; i < precalcValuesSize - 1; i++)
+        {
+            precalcValuesWithPositiveDeg[i] = precalcValuesWithPositiveDeg[i-1] * factor;
+        }
     }
-    ZZ p = x.modulus();
-    precalcValuesWithNegativeDeg[0] = conv<ZZ_p>(findInvr(conv<ZZ>(x),p));
+    precalcValuesWithNegativeDeg[0] = inv(x);
     factor = sqr(precalcValuesWithNegativeDeg[0]);
-    for(long long i = 1; i < precalcValuesSize; i++)
+    for(unsigned long long i = 1; i < precalcValuesSize; i++)
     {
         precalcValuesWithNegativeDeg[i] = precalcValuesWithNegativeDeg[i-1] * factor;
     }
@@ -87,6 +93,11 @@ ZZ_p SlidingWindowSignExponentation::getValueWithDegree(long long d)
 
 ZZ_p SlidingWindowSignExponentation::exp(ZZ_p x,ZZ exponent)
 {
+    if(IsZero(exponent))
+        return conv<ZZ_p>(1);
+    if(IsZero(x))
+        return conv<ZZ_p>(0);
+
     precalculate(x);
     NAFRepresentation naf;
     naf.createNAF(exponent);

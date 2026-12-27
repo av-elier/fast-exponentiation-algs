@@ -19,6 +19,12 @@ NAFRepresentation::~NAFRepresentation()
 
 void NAFRepresentation::createNAF(const ZZ& val)
 {
+    if(IsZero(val))
+    {
+        setSize(1);
+        setBitVal(0, 0);
+        return;
+    }
     unsigned long long sz = NumBits(val);
     setSize(sz);
     char c[2];
@@ -100,8 +106,8 @@ void NAFRepresentation::setSize(unsigned long long sz)
         size = sz;
         unsigned long long oldBlockNumber = blockNumber;
         blockNumber = size / (sizeof(unsigned char) * 8) + 1;
-        unsigned char* p0 =  new unsigned char[blockNumber];
-        unsigned char* p1 =  new unsigned char[blockNumber];
+        unsigned char* p0 =  new unsigned char[blockNumber]();
+        unsigned char* p1 =  new unsigned char[blockNumber]();
         for(long long i = oldBlockNumber - 1;i >= 0 ;i = i - 1)
         {
             p0[i] = NAF[i];

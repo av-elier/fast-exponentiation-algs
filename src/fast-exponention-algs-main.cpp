@@ -105,10 +105,11 @@ int main() {
 	Adelier::Euclid* euclidAlg = new Adelier::Euclid(250, new Adelier::NtlExpAlg());
 	Veremeenko::Yao* yaoAlg = new Veremeenko::Yao(2, 2048);  // bit_length_of_numeral_system_base, max_n_bit_length
 	Veremeenko::LeftToRight* veremeenkoLtrAlg = new Veremeenko::LeftToRight();
-	Ilona::Montgomeri* montgomeriAlg = new Ilona::Montgomeri();
-	Ilona::BrowerSigned* ilonaBrowerAlg = new Ilona::BrowerSigned();
 	FieroSpirit::limali* limaliAlg = new FieroSpirit::limali();
 	FieroSpirit::brower* fieroBrowerAlg = new FieroSpirit::brower();
+	Valtonis::SlidingWindowSignExponentation* slidingSignAlg = new Valtonis::SlidingWindowSignExponentation(8); // Zp - field only
+	Ilona::Montgomeri* montgomeriAlg = new Ilona::Montgomeri();
+	Ilona::BrowerSigned* ilonaBrowerAlg = new Ilona::BrowerSigned();
 	WrapYakobi* yakobiAlg = new WrapYakobi(new Yakobi());
 	WrapHiro* hiroAlg = new WrapHiro(new Kunihero());
 
@@ -119,7 +120,7 @@ int main() {
 	expAlgs.push_back(veremeenkoLtrAlg);
 	expAlgs.push_back(limaliAlg);
 	expAlgs.push_back(fieroBrowerAlg);
-	expAlgs.push_back(new Valtonis::SlidingWindowSignExponentation(8)); // Zp - field only
+	expAlgs.push_back(slidingSignAlg);
 	expAlgs.push_back(montgomeriAlg);
 	expAlgs.push_back(new YGazaryan::RightToLeft());
 	expAlgs.push_back(ilonaBrowerAlg);
@@ -155,6 +156,8 @@ int main() {
 	testsOk = ExpAlgTests::testLarge2048Bit(ilonaBrowerAlg) && testsOk;
 	testsOk = ExpAlgTests::testEdgeCases(fieroBrowerAlg) && testsOk;
 	testsOk = ExpAlgTests::testLarge2048Bit(fieroBrowerAlg) && testsOk;
+	testsOk = ExpAlgTests::testEdgeCases(slidingSignAlg) && testsOk;
+	testsOk = ExpAlgTests::testLarge2048Bit(slidingSignAlg) && testsOk;
 	testsOk = ExpAlgTests::testEdgeCases(yakobiAlg) && testsOk;
 	testsOk = ExpAlgTests::testLarge2048Bit(yakobiAlg) && testsOk;
 	testsOk = ExpAlgTests::testEdgeCases(hiroAlg) && testsOk;
