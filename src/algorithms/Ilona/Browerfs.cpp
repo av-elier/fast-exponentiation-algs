@@ -14,22 +14,15 @@ BrowerSigned::BrowerSigned()
 {
     setAuthor(L"Ilona Vinnichuk");
     setMethod(L"BrowerSigned");
-	
-    vecx[conv<ZZ>(0)]=conv<ZZ_p>(0);
-		
-	bin.empty();
-	binN.empty();
 
 	k = 0;
-	
 }
 
 BrowerSigned::~BrowerSigned()
 {
 	vecx.clear();
-	
-	bin.~vector();
-	binN.~vector();
+	bin.clear();
+	binN.clear();
 }
 
 
@@ -47,67 +40,17 @@ BrowerSigned::~BrowerSigned()
 
  ZZ_p BrowerSigned::square(ZZ_p a)
 //возведение в квадрат элемента а из конечного поля F_p
-	{return a*a;}
+	{return sqr(a);}
 /*------- auxiliary functions have ended-------*/
 
 
 ZZ BrowerSigned::findInvr(const ZZ& a)//возвращает x уравнения ax = 1 (mod p)
     {
-		ZZ_p x;
-		ZZ p = x.modulus();
-        if(a == 1)
-        {
-            ZZ res = conv<ZZ>(1);
-            return res;
-        }
-        ZZ* s = new ZZ[2];//коэффициенты при a
-        ZZ* t = new ZZ[2];//коэффициенты при p, такие что: r[n-2] = s[0]*a + t[0]*p ; r[n-1] = s[1]*a + t[1]*p
-        ZZ* r = new ZZ[2];//r[n] = r[0] - r[1]*q[n-1]
-        s[0] = 0;
-        t[0] = 1;
-        r[0] = p;
-        s[1] = 1;
-        t[1] = 0;
-        r[1] = a;
-        ZZ cur_q;
-        ZZ cur_r;
-        ZZ cur_s;
-        while(1)
-        {
-
-			if (r[1]==0)
-				{
-            cur_q=0;    
-            } 
-			else
-            cur_q = r[0] / r[1];
-
-            cur_r = r[0] - r[1] * cur_q;
-
-            cur_s = s[0] - cur_q * s[1];
-			 if (cur_r ==0)
-			{
-                delete []s;
-                delete []t;
-                delete []r;
-                return conv<ZZ>(0);
-            } 
-
-            if(cur_r == 1)
-            {
-                delete []s;
-                delete []t;
-                delete []r;
-                return cur_s;
-            }
-            ZZ cur_t = t[0] - cur_q * t[1];
-            t[0] = t[1];
-            t[1] = cur_t;
-            s[0] = s[1];
-            s[1] = cur_s;
-            r[0] = r[1];
-            r[1] = cur_r;
-        }
+		ZZ p = ZZ_p::modulus();
+		ZZ r = a % p;
+		if (IsZero(r))
+			return conv<ZZ>(0);
+		return rep(inv(conv<ZZ_p>(r)));
     }
 
 
@@ -126,34 +69,38 @@ long long BrowerSigned::pow2( unsigned long long P)
 
 //int k;
  long long BrowerSigned::kcount( ZZ n , int limit , int &degree )
-//log_2(n)<= ( k*(k+1)*2^(2^k) )/( 2^{k+1}-k-2 )
+//log_2(n)<= ( k*(k+1)*2^(2*k) )/( 2^{k+1}-k-2 )
 //either k found as a result of inequality solving, or set as limit
 //degree = 2^k-1
 {
-	bool flag ;
-	flag = false;
-	int tmp, tmptmp, k;
-		k=1 ;
-	double logarifm2n;
-	logarifm2n = log(n)/log(2.0);
-	tmp = 0;
-	//for( k = 1 ; (k <= limit) & (!flag)  ; k++ )
-	while ( (k <= limit) & (!flag) )
+	if (IsZero(n))
 	{
-		tmp = pow2(k);
-		tmptmp = pow2(tmp);
-		if ( logarifm2n <= ( (k*k+k)*tmptmp/(tmp*2 - k - 2) ) )
+		degree = 1;
+		return 1;
+	}
+	if (limit < 1)
+		limit = 1;
+	if (limit > 10)
+		limit = 10;
+
+	bool flag = false;
+	int curK = 1;
+	double logarifm2n = log(n) / log(2.0);
+	while ((curK <= limit) && (!flag))
+	{
+		double twoToK = (double)pow2(curK);
+		double twoTo2K = twoToK * twoToK;
+		double rhs = ((double)curK * (curK + 1) * twoTo2K) / (twoToK * 2.0 - curK - 2.0);
+		if (logarifm2n <= rhs)
 			flag = true;
-		else k++;
+		else
+			curK++;
 	}
 
-	degree = tmp/2;
 	if (!flag)
-	{
-		k = limit;
-		degree = pow2(k-1);
-	}
-return k;
+		curK = limit;
+	degree = (int)(pow2(curK) - 1);
+	return curK;
 }
 
 void BrowerSigned::dec_base( ZZ n, int base , vector<ZZ> &bin  )
@@ -180,7 +127,6 @@ void BrowerSigned::dec_base( ZZ n, int base , vector<ZZ> &bin  )
 
 	ZZ c[2];
 	c[0] = 0;
-	ZZ* tempNAF = new ZZ[size];
 	ZZ n[2];
 	n[0] = bit(x,0);
 
@@ -188,54 +134,42 @@ void BrowerSigned::dec_base( ZZ n, int base , vector<ZZ> &bin  )
 	{
 		n[1] = bit(x, i + 1);
 		c[1] = (c[0] + n[0] + n[1]) / 2;
-		tempNAF[i] = c[0] + n[0] - 2 * c[1];
-		bin.push_back( tempNAF[i] );
-		//cout<<bin[i];
+		bin.push_back( c[0] + n[0] - 2 * c[1] );
 		c[0] = c[1];
 		n[0] = n[1];
-	
 	}
-
-	
 } 
 
 
  void BrowerSigned::InvNAF(ZZ n )
 {
-	long long l,z;
-	int degree;
-	l= bin.size();
-	
-	k=kcount( n , 1,degree );
-	ZZ* tempInvNAF = new ZZ[l];
-	
-	z=l/k;
+	long long l = bin.size();
+	if (k < 1)
+		k = 1;
+	long long z = l / k;
 	for (long long i = 0; i < z; i++)
 	{
+		ZZ val = conv<ZZ>(0);
 		for (long long j = 0; j < k; j++)
 		{
-          tempInvNAF[i]+=bin[i*k+j]*pow2(j);
+			val += bin[i * k + j] * pow2(j);
 		}
-        binN.push_back( tempInvNAF[i] );
-          
-	}
- 
-	if (l%k>0)
-	{
-		long long j = z*k;
-		long long i=0;
-		while (j<l)
-		{
-           tempInvNAF[z]+=bin[j+i]*pow2(i);
-		    j++;
-			i++;
-		}
-		binN.push_back( tempInvNAF[z] );
-		
-      
-		
+		binN.push_back(val);
 	}
 
+	if (l % k > 0)
+	{
+		long long j = z * k;
+		long long i = 0;
+		ZZ val = conv<ZZ>(0);
+		while (j < l)
+		{
+			val += bin[j] * pow2(i);
+			j++;
+			i++;
+		}
+		binN.push_back(val);
+	}
 } 
 
  void BrowerSigned::sigma( ZZ m , int k , int & s , ZZ & u )
@@ -251,10 +185,9 @@ void BrowerSigned::dec_base( ZZ n, int base , vector<ZZ> &bin  )
 	{
 		s = 0;
 		u = m;
-		while ( conv<int>(u)% 2 == 0 )
+		while ( !IsOdd(u) )
 		{
 			u = u / 2 ;
-
 			s++;
 		}
 	}
@@ -267,52 +200,34 @@ void BrowerSigned::dec_base( ZZ n, int base , vector<ZZ> &bin  )
 //degree = 2^k-1
 // vecx = [ 1,x^1,x^(-1),x^3,x^(-3), x^5, ... , x^degree, x^(-degree) ]
 {
-	//vecx.clear();
-	//bin.~vector();
-	//binN.~vector();
+	vecx.clear();
+	bin.clear();
+	binN.clear();
 
-	//bin.empty();
-	//binN.empty();
+    int degree = 1;
+	k = (int)kcount( exponent , 10 , degree );
+	CreateNAF(exponent);
+	InvNAF(exponent);
 
-	//vecx[conv<ZZ>(0)]=conv<ZZ_p>(0);
-	
-    int degree;
-	 
-    ZZ p = x.modulus();
-	int lim;
+	ZZ_p xInv = inv(x);
+	ZZ_p sq_x = square(x);
+	ZZ_p sq_x_inv = square(xInv);
 
-	ZZ i ;
-	ZZ_p sq_x = square(x) ; 
-	CreateNAF (exponent);
-	
-    k=kcount( exponent , 10 , degree );
-	
-	
-	InvNAF(exponent );   
+	vecx[conv<ZZ>(0)] = 1;
+	vecx[conv<ZZ>(1)] = x;
+	vecx[conv<ZZ>(-1)] = xInv;
 
-
-	vecx[conv<ZZ>(0)] = 1 ; 
-	vecx[conv<ZZ>(1)] = x ;
-	vecx[conv<ZZ>(-1)] = conv<ZZ_p>(findInvr(conv<ZZ>(x)));;
-	
-	vecx[conv<ZZ>(2)] = sq_x;
-    vecx[conv<ZZ>(-2)] = conv<ZZ_p>(findInvr(conv<ZZ>(vecx[conv<ZZ>(2)])));
-	if ( degree > 2 )
+	if ( degree >= 3 )
 	{
-		vecx[conv<ZZ>(3)] = product( x , sq_x) ; //x^3
-    
-		vecx[conv<ZZ>(-3)] = conv<ZZ_p>(findInvr(conv<ZZ>(vecx[conv<ZZ>(3)])));
-		
+		vecx[conv<ZZ>(3)] = product( x , sq_x );
+		vecx[conv<ZZ>(-3)] = product( xInv , sq_x_inv );
 
-		for ( i = conv<ZZ>(5) ; i <= conv<ZZ>(degree) ; ++(++i) )
+		for ( int i = 5 ; i <= degree ; i += 2 )
 		{
-			vecx[i] = product(sq_x, vecx[i-conv<ZZ>(2)] ) ;
-			vecx[-i] = conv<ZZ_p>(findInvr(conv<ZZ>(vecx[conv<ZZ>(i)])));
-			
+			vecx[conv<ZZ>(i)] = product( sq_x , vecx[conv<ZZ>(i - 2)] );
+			vecx[conv<ZZ>(-i)] = product( sq_x_inv , vecx[conv<ZZ>(-(i - 2))] );
 		}
 	}
-
-	
 }
 
 
@@ -324,34 +239,32 @@ void BrowerSigned::dec_base( ZZ n, int base , vector<ZZ> &bin  )
 //the method that should be assessed/measured !!!!!!!!
 //it's called in brower_with_precomps  or anything like that
 {	
+	if (IsZero(exponent))
+		return conv<ZZ_p>(1);
+	if (IsZero(x))
+		return conv<ZZ_p>(0);
+
 	precalculate(x, exponent);
-	int degree;
 	ZZ_p y = conv<ZZ_p>(1);
 	int i,j,s;
 	ZZ u;
 	ZZ ni;
 
-	for ( i = binN.size()-1 ; i >= 0 ; i--)
+	for ( i = (int)binN.size()-1 ; i >= 0 ; i--)
 	{
-	
 		ni = binN[i];
 		sigma(ni,k,s,u);
 		
 		for ( j = 1 ; j <= k-s ; j++ )
-			y = square( y );
+			sqr(y, y);
 
 		y = product( y , vecx[u] );
 		
 		for ( j = 1 ; j <= s ; j++ )
-		{
-			y = square( y );
-		}
+			sqr(y, y);
 	}
-	//bin.~vector();
-	//binN.~vector();
 	vecx.clear();
 	binN.clear();
 	bin.clear();
 	return y;
-
 }    
