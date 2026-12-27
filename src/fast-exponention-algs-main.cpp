@@ -103,6 +103,8 @@ int main() {
 
 	Adelier::FloatingWindowUnsigned* floatingWindowAlg = new Adelier::FloatingWindowUnsigned(8);
 	Adelier::Euclid* euclidAlg = new Adelier::Euclid(250, new Adelier::NtlExpAlg());
+	Veremeenko::Yao* yaoAlg = new Veremeenko::Yao(2, 2048);  // bit_length_of_numeral_system_base, max_n_bit_length
+	Veremeenko::LeftToRight* veremeenkoLtrAlg = new Veremeenko::LeftToRight();
 	FieroSpirit::limali* limaliAlg = new FieroSpirit::limali();
 	WrapYakobi* yakobiAlg = new WrapYakobi(new Yakobi());
 	WrapHiro* hiroAlg = new WrapHiro(new Kunihero());
@@ -110,8 +112,8 @@ int main() {
 	expAlgs.push_back(new Adelier::RightToLeft());
 	expAlgs.push_back(floatingWindowAlg);
 	expAlgs.push_back(euclidAlg);
-	expAlgs.push_back(new Veremeenko::Yao(2, 2048));  // bit_length_of_numeral_system_base, max_n_bit_length
-	expAlgs.push_back(new Veremeenko::LeftToRight());
+	expAlgs.push_back(yaoAlg);
+	expAlgs.push_back(veremeenkoLtrAlg);
 	expAlgs.push_back(limaliAlg);
 	expAlgs.push_back(new FieroSpirit::brower());
 	expAlgs.push_back(new Valtonis::SlidingWindowSignExponentation(8)); // Zp - field only
@@ -139,6 +141,11 @@ int main() {
 	testsOk = ExpAlgTests::testFixedBaseRepeated(euclidAlg) && testsOk;
 	testsOk = ExpAlgTests::testEdgeCases(floatingWindowAlg) && testsOk;
 	testsOk = ExpAlgTests::testLarge2048Bit(floatingWindowAlg) && testsOk;
+	testsOk = ExpAlgTests::testEdgeCases(yaoAlg) && testsOk;
+	testsOk = ExpAlgTests::testLarge2048Bit(yaoAlg) && testsOk;
+	testsOk = ExpAlgTests::testFixedBaseRepeated(yaoAlg) && testsOk;
+	testsOk = ExpAlgTests::testEdgeCases(veremeenkoLtrAlg) && testsOk;
+	testsOk = ExpAlgTests::testLarge2048Bit(veremeenkoLtrAlg) && testsOk;
 	testsOk = ExpAlgTests::testEdgeCases(yakobiAlg) && testsOk;
 	testsOk = ExpAlgTests::testLarge2048Bit(yakobiAlg) && testsOk;
 	testsOk = ExpAlgTests::testEdgeCases(hiroAlg) && testsOk;
