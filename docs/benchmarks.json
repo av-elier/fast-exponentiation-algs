@@ -105,6 +105,27 @@
         "category": "repo"
       },
       {
+        "id": "limali_ed2_cold",
+        "label_top": "FieroSpirit",
+        "label_bottom": "limali†",
+        "seconds": 0.592897,
+        "precalc_sec": 0.468961,
+        "exp_sec": 0.123937,
+        "ok": 25,
+        "total": 25,
+        "category": "fixed_cold",
+        "note": "Ed. 2 cold N=1: 25 × (precalc_ms + exp_only_ms) из той же сессии Табл. II (кросс-чек прямого ExpAlg::exp: 0.555 s при NTL 0.484 s, то есть 1.15× vs 1.16×)",
+        "direct_cold_check": {
+          "seconds": 0.554857,
+          "min_sec": 0.553176,
+          "max_sec": 0.582900,
+          "ntl_same_run_sec": 0.484003,
+          "rounds": 5,
+          "ok": 25,
+          "total": 25
+        }
+      },
+      {
         "id": "popova_shamir_unsigned",
         "label_top": "Popova",
         "label_bottom": "Shamir*",
