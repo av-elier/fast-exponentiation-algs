@@ -1,0 +1,276 @@
+{
+  "meta": {
+    "edition": "Edition 2",
+    "date": "2026-12-26",
+    "cpu": "AMD Ryzen 9 5900X 12-Core Processor",
+    "os": "Microsoft Windows 11 Pro 10.0.26300 x64",
+    "cpp_compiler": "MSVC 19.42.34435 x64 (/O2 /EHsc /MD /DNDEBUG), NTL 6.0 (c_lip)",
+    "msvc_short": "19.42 /O2 x64",
+    "go_version": "go1.25.5 windows/amd64",
+    "python_version": "Python 3.10.11",
+    "bit_length": 2048,
+    "bases_count": 5,
+    "exponents_count": 5,
+    "pairs_count": 25,
+    "seed": 42,
+    "vector_source": "shared NTL SetSeed(42) -> GenPrime_ZZ(2048, 80) exported to Go and Python"
+  },
+  "general_25calls_sec": {
+    "external": [
+      {
+        "id": "go_big_exp",
+        "label_top": "Go 1.25",
+        "label_bottom": "math/big",
+        "seconds": 0.061459,
+        "min_sec": 0.058900,
+        "max_sec": 0.075033,
+        "ms_per_call": 2.458372,
+        "rounds": 20,
+        "category": "go",
+        "note": "фиксированное 4-битное окно, Montgomery REDC + asm"
+      },
+      {
+        "id": "python_pow",
+        "label_top": "Python 3.10",
+        "label_bottom": "pow()",
+        "seconds": 0.466384,
+        "min_sec": 0.449650,
+        "max_sec": 0.541311,
+        "ms_per_call": 18.655378,
+        "rounds": 10,
+        "category": "py",
+        "note": "5-битное окно, классическая редукция без Montgomery REDC"
+      }
+    ],
+    "baseline": {
+      "id": "ntl_power",
+      "label_top": "NTL 6.0",
+      "label_bottom": "power (c_lip)",
+      "seconds": 0.509068,
+      "min_sec": 0.494137,
+      "max_sec": 0.648988,
+      "ms_per_call": 20.362720,
+      "rounds": 5,
+      "ok": 25,
+      "total": 25,
+      "note": "скользящее окно k≤5, переносимый C++"
+    },
+    "historical_2013_ghost": {
+      "id": "limali_2013_bug",
+      "label_top": "limali 2013",
+      "label_bottom": "(баг 0/25!)",
+      "seconds": 0.347323,
+      "min_sec": 0.336160,
+      "max_sec": 0.371180,
+      "rounds": 5,
+      "ok": 0,
+      "total": 25,
+      "note": "до Ed. 2 (master): h=2, v=1, r=1024 — обрезал показатель до 1024 бит; исправлен в Ed. 2 → Табл. II"
+    },
+    "repo_edition2": [
+      {
+        "id": "fierospirit_brower",
+        "label_top": "FieroSpirit",
+        "label_bottom": "brower",
+        "seconds": 0.499436,
+        "min_sec": 0.495556,
+        "max_sec": 0.507596,
+        "rounds": 5,
+        "ok": 25,
+        "total": 25,
+        "category": "repo"
+      },
+      {
+        "id": "gusarin_sliding_sign",
+        "label_top": "Gusarin",
+        "label_bottom": "SlidWin(8)",
+        "seconds": 0.509489,
+        "min_sec": 0.502464,
+        "max_sec": 0.517511,
+        "rounds": 5,
+        "ok": 25,
+        "total": 25,
+        "category": "repo"
+      },
+      {
+        "id": "ilona_brower_signed",
+        "label_top": "Ilona",
+        "label_bottom": "BrowerSign",
+        "seconds": 0.531113,
+        "min_sec": 0.525633,
+        "max_sec": 0.534654,
+        "rounds": 5,
+        "ok": 25,
+        "total": 25,
+        "category": "repo"
+      },
+      {
+        "id": "popova_shamir_unsigned",
+        "label_top": "Popova",
+        "label_bottom": "Shamir*",
+        "seconds": 0.643144,
+        "min_sec": 0.602265,
+        "max_sec": 0.658196,
+        "rounds": 5,
+        "ok": 25,
+        "total": 25,
+        "category": "repo",
+        "note": "одноаргументный radix-split (4 части по ~512 бит)"
+      },
+      {
+        "id": "adelier_rtl",
+        "label_top": "Adelier",
+        "label_bottom": "RightToLeft",
+        "seconds": 0.645484,
+        "min_sec": 0.640962,
+        "max_sec": 0.648039,
+        "rounds": 5,
+        "ok": 25,
+        "total": 25,
+        "category": "repo"
+      },
+      {
+        "id": "veremeenko_ltr",
+        "label_top": "Veremeenko",
+        "label_bottom": "LeftToRight",
+        "seconds": 0.648784,
+        "min_sec": 0.642590,
+        "max_sec": 0.661291,
+        "rounds": 5,
+        "ok": 25,
+        "total": 25,
+        "category": "repo"
+      },
+      {
+        "id": "adelier_floatwin",
+        "label_top": "Adelier",
+        "label_bottom": "FloatWin(8)",
+        "seconds": 0.651450,
+        "min_sec": 0.644140,
+        "max_sec": 0.652199,
+        "rounds": 5,
+        "ok": 25,
+        "total": 25,
+        "category": "repo"
+      },
+      {
+        "id": "ilona_montgomeri",
+        "label_top": "Ilona",
+        "label_bottom": "Montgomeri",
+        "seconds": 0.889117,
+        "min_sec": 0.877495,
+        "max_sec": 0.909390,
+        "rounds": 5,
+        "ok": 25,
+        "total": 25,
+        "category": "special",
+        "note": "лестница Монтгомери: 1 mul + 1 sqr/бит, НЕ REDC"
+      },
+      {
+        "id": "ygazaryan_rtl",
+        "label_top": "YGazaryan",
+        "label_bottom": "RightToLeft",
+        "seconds": 1.168025,
+        "min_sec": 1.040803,
+        "max_sec": 1.238851,
+        "rounds": 5,
+        "ok": 25,
+        "total": 25,
+        "category": "special",
+        "note": "NAF справа-налево; в Ed. 2 inv(x) вынесена за цикл (до Ed. 2: 9.321 s)"
+      }
+    ]
+  },
+  "historical_2013_ygazaryan": {
+    "id": "ygazaryan_2013_bug",
+    "seconds": 9.321290,
+    "min_sec": 8.599481,
+    "max_sec": 10.043100,
+    "rounds": 2,
+    "ok": 25,
+    "total": 25,
+    "note": "до Ed. 2 (master): расширенный алгоритм Евклида вызывался внутри цикла на каждом бите -1 в NAF"
+  },
+  "fixed_base_ms_per_call": [
+    {
+      "id": "lim_lee",
+      "name": "Lim–Lee (Pippenger)",
+      "short_name": "Lim–Lee",
+      "author": "Ревенко Р. / FieroSpirit (Ed. 2)",
+      "params": "h=6, v=4, r=86, a=344",
+      "precalc_ms": 18.758420,
+      "exp_only_ms": 4.957476,
+      "amortized_5_ms": 8.945888,
+      "rounds": 5,
+      "ok": 25,
+      "total": 25,
+      "style": "solid"
+    },
+    {
+      "id": "yao_b16",
+      "name": "Veremeenko::Yao",
+      "short_name": "Yao",
+      "author": "Веремеенко А. (Ed. 2)",
+      "params": "b=16 (log₂b=4)",
+      "precalc_ms": 18.290664,
+      "exp_only_ms": 4.594708,
+      "amortized_5_ms": 8.869384,
+      "rounds": 5,
+      "ok": 25,
+      "total": 25,
+      "style": "dashed"
+    },
+    {
+      "id": "euclid_250",
+      "name": "Adelier::Euclid",
+      "short_name": "Euclid",
+      "author": "Поздняков А. (Ed. 2)",
+      "params": "radix=250 бит",
+      "precalc_ms": 18.382344,
+      "exp_only_ms": 8.364768,
+      "amortized_5_ms": 11.785532,
+      "rounds": 5,
+      "ok": 25,
+      "total": 25,
+      "style": "dotted"
+    }
+  ],
+  "fixed_base_extra_ms_per_call": [
+    {
+      "id": "yao_b4",
+      "name": "Veremeenko::Yao (по умолч. в main)",
+      "author": "Веремеенко А. (Ed. 2)",
+      "params": "b=4 (log₂b=2)",
+      "precalc_ms": 19.732944,
+      "exp_only_ms": 8.323892,
+      "amortized_5_ms": 12.069680,
+      "rounds": 5,
+      "ok": 25,
+      "total": 25
+    }
+  ],
+  "fixed_exponent_ms_per_call": [
+    {
+      "id": "kamenevs_yakobi",
+      "name": "Kamenevs::Yakobi (WrapYakobi)",
+      "params": "словарь Якоби",
+      "precalc_ms": 23.881740,
+      "exp_only_ms": 24.227716,
+      "amortized_5_ms": 29.004064,
+      "rounds": 3,
+      "ok": 25,
+      "total": 25
+    },
+    {
+      "id": "kamenevs_kunihero",
+      "name": "Kamenevs::Kunihero (WrapHiro)",
+      "params": "словарь Кунихиро–Ямамото, k=5",
+      "precalc_ms": 24.627360,
+      "exp_only_ms": 24.723800,
+      "amortized_5_ms": 29.371544,
+      "rounds": 3,
+      "ok": 25,
+      "total": 25
+    }
+  ]
+}
