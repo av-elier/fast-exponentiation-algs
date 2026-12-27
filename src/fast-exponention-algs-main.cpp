@@ -109,6 +109,7 @@ int main() {
 	FieroSpirit::brower* fieroBrowerAlg = new FieroSpirit::brower();
 	Valtonis::SlidingWindowSignExponentation* slidingSignAlg = new Valtonis::SlidingWindowSignExponentation(8); // Zp - field only
 	Ilona::Montgomeri* montgomeriAlg = new Ilona::Montgomeri();
+	YGazaryan::RightToLeft* ygazaryanRtlAlg = new YGazaryan::RightToLeft();
 	Ilona::BrowerSigned* ilonaBrowerAlg = new Ilona::BrowerSigned();
 	WrapYakobi* yakobiAlg = new WrapYakobi(new Yakobi());
 	WrapHiro* hiroAlg = new WrapHiro(new Kunihero());
@@ -122,7 +123,7 @@ int main() {
 	expAlgs.push_back(fieroBrowerAlg);
 	expAlgs.push_back(slidingSignAlg);
 	expAlgs.push_back(montgomeriAlg);
-	expAlgs.push_back(new YGazaryan::RightToLeft());
+	expAlgs.push_back(ygazaryanRtlAlg);
 	expAlgs.push_back(ilonaBrowerAlg);
 	expAlgs.push_back(yakobiAlg);
 	expAlgs.push_back(hiroAlg);
@@ -152,6 +153,8 @@ int main() {
 	testsOk = ExpAlgTests::testLarge2048Bit(veremeenkoLtrAlg) && testsOk;
 	testsOk = ExpAlgTests::testEdgeCases(montgomeriAlg) && testsOk;
 	testsOk = ExpAlgTests::testLarge2048Bit(montgomeriAlg) && testsOk;
+	testsOk = ExpAlgTests::testEdgeCases(ygazaryanRtlAlg) && testsOk;
+	testsOk = ExpAlgTests::testLarge2048Bit(ygazaryanRtlAlg) && testsOk;
 	testsOk = ExpAlgTests::testEdgeCases(ilonaBrowerAlg) && testsOk;
 	testsOk = ExpAlgTests::testLarge2048Bit(ilonaBrowerAlg) && testsOk;
 	testsOk = ExpAlgTests::testEdgeCases(fieroBrowerAlg) && testsOk;
