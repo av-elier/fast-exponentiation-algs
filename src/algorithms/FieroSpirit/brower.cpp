@@ -11,20 +11,17 @@ using namespace std;
 using namespace FieroSpirit;
 
 brower::brower() 
+	: k(0), base(0)
 {
 	setAuthor(L"FieroSpirit");
 	setMethod(L"Brower ");
-
-
 }
 
 brower::brower(ZZ_p _x, ZZ _n) 
+	: x(_x), n(_n), k(0), base(0)
 {
-	x = _x;
-	n = _n;
 	setAuthor(L"FieroSpirit");
 	setMethod(L"Brower ");
-
 }
 
 brower::~brower() 
@@ -33,7 +30,7 @@ brower::~brower()
 	n = conv<ZZ>(0);
 	k = 0;
 	base = 0;
-	bin.~vector();
+	bin.clear();
 	arr.clear();
 }
 
@@ -50,29 +47,38 @@ inline int brower::pow2( unsigned int P)
 
 
 void brower::kcount( ZZ n , int limit )
-//log_2(n)<= ( k*(k+1)*2^(2^k) )/( 2^{k+1}-k-2 )
+//log_2(n)<= ( k*(k+1)*2^(2*k) )/( 2^{k+1}-k-2 )
 //either k found as a result of inequality solving, or set as limit
-//degree = 2^k-1
+//base = 2^(k-1)
 {
+	if (IsZero(n))
+	{
+		k = 1;
+		base = 1;
+		return;
+	}
+	if (limit < 1)
+		limit = 1;
+	if (limit > 12)
+		limit = 12;
+
 	bool flag = false; //we have not reached/found a border=k yet
-	int tmp ;
 	k = 1;
 	double logarifm2n = log(n)/log(2.0);
-	tmp = 0;
-	while ( (k <= limit) & (!flag) )
+	while ( (k <= limit) && (!flag) )
 	{
-		tmp = pow2(k);
-		if ( logarifm2n <= ( (k*(k+1))*pow2(tmp)/(tmp*2 - k - 2) ) )
+		double twoToK = (double)pow2(k);
+		double twoTo2K = twoToK * twoToK;
+		double rhs = ((double)k * (k + 1) * twoTo2K) / (twoToK * 2.0 - k - 2.0);
+		if ( logarifm2n <= rhs )
 			flag = true;
-		else k++;
+		else
+			k++;
 	}
 
-	base = (int)tmp/2;
 	if (!flag)
-	{
 		k = limit;
-		base = pow2(k-1);
-	}
+	base = pow2(k - 1);
 }
 
 void brower::dec_base( ZZ i, int basenum )
@@ -97,7 +103,7 @@ void brower::precomps( int degree )
 // arr = [ x^3, x^5, ... , x^degree ]
 {
 	int i ;	
-	ZZ_p sq_x = x*x ; //x^2
+	ZZ_p sq_x = sqr(x); //x^2
 	arr[0] = 1 ; //essential!!!!!!! 
 	arr[1] = x ;
 
@@ -136,19 +142,27 @@ void brower::sigma( int m , int & s , int & u )
 
 void brower::precalc(ZZ_p x , ZZ n)
 {
-	int limit = 100000000000; 
+	bin.clear();
+	arr.clear();
+
+	int limit = 10; 
 	//we don't want to compute it for all our life. Thus I've stricted the number k.
 
-	kcount( n , limit );//base = 2^k-1
+	kcount( n , limit );//base = 2^(k-1)
 	
 	dec_base( n, base*2 ); // n = (n_{l-1},...,n_0)_{2^k} is placed in bin
 
-	precomps( base*2 ); // x^0,x^1,x^3,x^5,x^7,...,x^{2^k-1}
+	precomps( base*2 - 1 ); // x^0,x^1,x^3,x^5,x^7,...,x^{2^k-1}
 
 }
 
 ZZ_p brower::exp(ZZ_p x, ZZ n)
 {
+	if (IsZero(n))
+		return conv<ZZ_p>(1);
+	if (IsZero(x))
+		return conv<ZZ_p>(0);
+
 	this->x = x;
 	this->n = n;
 	ZZ_p y = conv<ZZ_p>(1);
@@ -156,23 +170,22 @@ ZZ_p brower::exp(ZZ_p x, ZZ n)
 
 	precalc( x , n);
 
-	for ( i = bin.size()-1 ; i >= 0 ; i--)
+	for ( i = (int)bin.size()-1 ; i >= 0 ; i--)
 	{
 		ni = bin.at(i);
 		sigma(ni,s,u);
 		
 		for ( j = 1 ; j <= k-s ; j++ )
-			y = y*y;
+			sqr(y, y);
 
 		if (arr.find(u)!=arr.end() )
-		y = y*arr[u];
+			y = y*arr[u];
 		
 		for ( j = 1 ; j <= s ; j++ )
-			y = y*y;
+			sqr(y, y);
 	}
 	k = 0;
 	base = 0;
-	//bin.~vector();
 	arr.clear();
 	bin.clear();
 	return y;
