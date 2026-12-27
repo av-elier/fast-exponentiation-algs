@@ -1,19 +1,28 @@
 #include "algorithms/kamenevs/Yakobi.h"
 #include <algorithm>
 
+Yakobi::Yakobi()
+{
+	setAuthor(L"Kamenevs");
+	setMethod(L"Yakobi");
+}
+
 vector<string>* Yakobi::create_str_dicitionary(string s)
 {
-	reverse(s.begin(),s.end());
-	int i = 0;
-	vector<string>* strs = new vector<string>();
 	vector<string>* res = new vector<string>();
+	if (s.empty())
+		return res;
+
+	reverse(s.begin(),s.end());
+	size_t i = 0;
+	vector<string>* strs = new vector<string>();
 	string tmp = "";
 	while (i<s.length())
 	{
 		tmp.insert(0,1,s[i++]);
 		bool contains = false;
-		for (int i = 0; i < strs->size(); ++i)
-			if (!(*strs)[i].compare(tmp))
+		for (size_t j = 0; j < strs->size(); ++j)
+			if (!(*strs)[j].compare(tmp))
 			{
 				contains = true;
 				break;
@@ -24,29 +33,30 @@ vector<string>* Yakobi::create_str_dicitionary(string s)
 				tmp.clear();
 		}
 	}
-	for (int i = 0; i < strs->size();++i)
+	for (size_t idx = 0; idx < strs->size();++idx)
 	{
-		string tmp = (*strs)[i].substr(0,(*strs)[i].find_last_of("1")+1);
-		if (!tmp.size() || tmp.find('1')==string::npos)
+		size_t lastOne = (*strs)[idx].find_last_of("1");
+		if (lastOne == string::npos)
 			continue;
-		tmp = tmp.substr((*strs)[i].find_first_of("1"));
+		string part = (*strs)[idx].substr(0, lastOne + 1);
+		size_t firstOne = part.find_first_of("1");
+		if (firstOne == string::npos)
+			continue;
+		part = part.substr(firstOne);
 		bool contains = false;
-		for (int j = 0; j < res->size();++j)
+		for (size_t j = 0; j < res->size();++j)
 		{
-			if (!(*res)[j].compare(tmp))
+			if (!(*res)[j].compare(part))
 			{
 				contains = true;
 				break;
 			}
 		}
-		if (contains)
-			continue;
-		else 
-			res->push_back(tmp);
+		if (!contains)
+			res->push_back(part);
 	}
+	delete strs;
 	return res;
-	
-	return strs;
 }
 vector<ZZ>* Yakobi::create_num_dicitionary(vector<string>& strs)
 {
