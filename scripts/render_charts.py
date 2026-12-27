@@ -546,25 +546,25 @@ def build_plate1_svg(data: dict[str, Any], theme_name: str) -> str:
     n_repo = len(repo_items)
     has_broken = len(broken_ids) > 0
 
-    za_col_w = 48.0
-    za_gap = 14.0
-    za_pad = 11.0
-    za_w = za_pad * 2 + za_col_w * 2 + za_gap  # 132
+    za_col_w = 45.0
+    za_gap = 12.0
+    za_pad = 10.0
+    za_w = za_pad * 2 + za_col_w * 2 + za_gap  # 122
 
-    zb_col_w = 50.0
-    zb_pad = 10.0
-    zb_w = zb_pad * 2 + zb_col_w  # 70
+    zb_col_w = 48.0
+    zb_pad = 9.0
+    zb_w = zb_pad * 2 + zb_col_w  # 66
 
-    ghost_w = 46.0
-    ghost_spacer = 16.0
-    repo_col_w = 43.0
-    repo_gap = 11.5 if n_repo <= 9 else 8.0
+    ghost_w = 44.0
+    ghost_spacer = 14.0
+    repo_col_w = 42.0 if n_repo >= 10 else 43.0
+    repo_gap = 11.5 if n_repo <= 9 else 10.5
     extra_broken_gap = 14.0 if has_broken else 0.0
-    zc_pad = 10.0
+    zc_pad = 9.0
     zc_w = zc_pad * 2 + ghost_w + ghost_spacer + n_repo * repo_col_w + (n_repo - 1) * repo_gap + extra_broken_gap
 
-    inter_ab = 12.0
-    inter_bc = 12.0
+    inter_ab = 11.0
+    inter_bc = 11.0
     total_w = za_w + inter_ab + zb_w + inter_bc + zc_w
     start_x = plot_left + (plot_right - plot_left - total_w) * 0.5
 
@@ -676,6 +676,7 @@ def build_plate1_svg(data: dict[str, Any], theme_name: str) -> str:
         "py": theme["c_py"],
         "special": theme["c_special"],
         "ghost": theme["c_ghost"],
+        "fixed_cold": theme["c_exp"],
     }
 
     col_lookup: dict[str, dict[str, Any]] = {}
@@ -702,15 +703,32 @@ def build_plate1_svg(data: dict[str, Any], theme_name: str) -> str:
             body.append(b_svg)
             crown_y = y_cap_top - 16.0
         else:
-            bar_h = max(3.0, (sec / y_cap) * plot_h)
-            y_bar = y_zero - bar_h
-            d_svg, b_svg = draw_hatched_rect(
-                f"p1_{cid}_{theme_name}", x, y_bar, w, bar_h,
-                color, cat, theme, f"p1_{cid}", amp=0.55
-            )
-            defs.append(d_svg)
-            body.append(b_svg)
-            crown_y = y_bar - 16.0
+            if cat == "fixed_cold" and "exp_sec" in c and "precalc_sec" in c:
+                exp_h = max(2.0, (float(c["exp_sec"]) / y_cap) * plot_h)
+                pre_h = max(2.0, (float(c["precalc_sec"]) / y_cap) * plot_h)
+                y_exp = y_zero - exp_h
+                y_bar = y_exp - pre_h
+                d_e, b_e = draw_hatched_rect(
+                    f"p1_{cid}_exp_{theme_name}", x, y_exp, w, exp_h,
+                    theme["c_exp"], "exp", theme, f"p1_{cid}_exp", amp=0.45
+                )
+                d_p, b_p = draw_hatched_rect(
+                    f"p1_{cid}_pre_{theme_name}", x, y_bar, w, pre_h,
+                    theme["c_pre"], "pre", theme, f"p1_{cid}_pre", amp=0.50
+                )
+                defs.extend([d_e, d_p])
+                body.extend([b_e, b_p])
+                crown_y = y_bar - 16.0
+            else:
+                bar_h = max(3.0, (sec / y_cap) * plot_h)
+                y_bar = y_zero - bar_h
+                d_svg, b_svg = draw_hatched_rect(
+                    f"p1_{cid}_{theme_name}", x, y_bar, w, bar_h,
+                    color, cat, theme, f"p1_{cid}", amp=0.55
+                )
+                defs.append(d_svg)
+                body.append(b_svg)
+                crown_y = y_bar - 16.0
 
         # Crown value + speedup ratio
         if cat == "go":
@@ -729,6 +747,9 @@ def build_plate1_svg(data: dict[str, Any], theme_name: str) -> str:
         )
         halo_fill = theme["bg_zone"] if c["zone"] == "A" else theme["bg"]
         halo_w = 46.0 if cat == "go" else 36.0
+        if cat == "fixed_cold":
+            # Subtle inner split divider emphasis already drawn by stacked rect contours
+            pass
         body.append(
             f'<rect x="{mx - halo_w * 0.5:.1f}" y="{crown_y - 9.0:.1f}" width="{halo_w:.1f}" height="22.0" '
             f'rx="2" fill="{halo_fill}" fill-opacity="0.92"/>'
@@ -745,12 +766,12 @@ def build_plate1_svg(data: dict[str, Any], theme_name: str) -> str:
         # Horizontal 2-line X-axis label (NO rotation!)
         body.append(
             f'<text x="{mx:.1f}" y="{y_zero + 16:.1f}" text-anchor="middle" '
-            f'font-family="{FONT_SANS}" font-size="9.0" fill="{theme["ink_3"]}">{esc(c["label_top"])}</text>'
+            f'font-family="{FONT_SANS}" font-size="8.8" fill="{theme["ink_3"]}">{esc(c["label_top"])}</text>'
         )
-        lbl2_col = theme["c_ghost"] if cat == "ghost" else theme["ink_2"]
+        lbl2_col = theme["c_ghost"] if cat == "ghost" else (theme["c_exp"] if cat == "fixed_cold" else theme["ink_2"])
         body.append(
             f'<text x="{mx:.1f}" y="{y_zero + 29:.1f}" text-anchor="middle" '
-            f'font-family="{FONT_COND}" font-size="10.2" font-weight="600" fill="{lbl2_col}">{esc(c["label_bottom"])}</text>'
+            f'font-family="{FONT_COND}" font-size="10.0" font-weight="600" fill="{lbl2_col}">{esc(c["label_bottom"])}</text>'
         )
 
     # Double-ruled baseline axis at y_zero
@@ -795,15 +816,38 @@ def build_plate1_svg(data: dict[str, Any], theme_name: str) -> str:
         hc = col_lookup["limali_2013_bug"]
         hx = hc["x"] + hc["w"] * 0.5
         hy = y_of(float(hc["seconds"])) - 28
-        body.append(
-            f'<path d="M {hx:.1f},{hy:.1f} L {hx:.1f},{y_top + 43:.1f}" '
-            f'fill="none" stroke="{theme["c_ghost"]}" stroke-width="0.95" stroke-dasharray="2.5 2"/>'
-            f'<circle cx="{hx:.1f}" cy="{hy:.1f}" r="1.9" fill="{theme["c_ghost"]}"/>'
-            f'<rect x="{hx - 14:.1f}" y="{y_top + 11:.1f}" width="174" height="31" rx="2" '
-            f'fill="{theme["bg"]}" fill-opacity="0.94" stroke="{theme["c_ghost"]}" stroke-width="0.7" stroke-opacity="0.45"/>'
-            f'<text x="{hx - 7:.1f}" y="{y_top + 23.5:.1f}" font-family="{FONT_SERIF}" font-size="9.4" font-style="italic" fill="{theme["c_ghost"]}">Баг 2013: считал mod 2¹⁰²⁴</text>'
-            f'<text x="{hx - 7:.1f}" y="{y_top + 35.5:.1f}" font-family="{FONT_SANS}" font-size="9.0" fill="{theme["ink_2"]}">в Ed. 2 исправлен → Табл. II</text>'
-        )
+        fc = col_lookup.get("limali_ed2_cold")
+        if fc:
+            fx = fc["x"] + fc["w"] * 0.5
+            fy = y_of(float(fc["seconds"])) - 27
+            f_sec = float(fc["seconds"])
+            box_w = 212.0
+            box_x = hx - 14.0
+            box_y = y_top + 11.0
+            box_right = box_x + box_w
+            box_mid_y = box_y + 15.5
+            body.append(
+                f'<path d="M {hx:.1f},{hy:.1f} L {hx:.1f},{y_top + 42:.1f}" '
+                f'fill="none" stroke="{theme["c_ghost"]}" stroke-width="0.95" stroke-dasharray="2.5 2"/>'
+                f'<circle cx="{hx:.1f}" cy="{hy:.1f}" r="1.9" fill="{theme["c_ghost"]}"/>'
+                f'<path d="M {fx:.1f},{fy:.1f} L {fx:.1f},{box_mid_y:.1f} L {box_right:.1f},{box_mid_y:.1f}" '
+                f'fill="none" stroke="{theme["c_exp"]}" stroke-width="0.90" stroke-opacity="0.72"/>'
+                f'<circle cx="{fx:.1f}" cy="{fy:.1f}" r="1.9" fill="{theme["c_exp"]}"/>'
+                f'<rect x="{box_x:.1f}" y="{box_y:.1f}" width="{box_w:.1f}" height="31" rx="2" '
+                f'fill="{theme["bg"]}" fill-opacity="0.95" stroke="{theme["c_ghost"]}" stroke-width="0.7" stroke-opacity="0.45"/>'
+                f'<text x="{hx - 7:.1f}" y="{y_top + 23.5:.1f}" font-family="{FONT_SERIF}" font-size="9.4" font-style="italic" fill="{theme["c_ghost"]}">Баг 2013: считал mod 2¹⁰²⁴</text>'
+                f'<text x="{hx - 7:.1f}" y="{y_top + 35.5:.1f}" font-family="{FONT_SANS}" font-size="9.0" fill="{theme["ink_2"]}">Ed. 2: limali† {f_sec:.3f} с (25/25) → Табл. II</text>'
+            )
+        else:
+            body.append(
+                f'<path d="M {hx:.1f},{hy:.1f} L {hx:.1f},{y_top + 43:.1f}" '
+                f'fill="none" stroke="{theme["c_ghost"]}" stroke-width="0.95" stroke-dasharray="2.5 2"/>'
+                f'<circle cx="{hx:.1f}" cy="{hy:.1f}" r="1.9" fill="{theme["c_ghost"]}"/>'
+                f'<rect x="{hx - 14:.1f}" y="{y_top + 11:.1f}" width="174" height="31" rx="2" '
+                f'fill="{theme["bg"]}" fill-opacity="0.94" stroke="{theme["c_ghost"]}" stroke-width="0.7" stroke-opacity="0.45"/>'
+                f'<text x="{hx - 7:.1f}" y="{y_top + 23.5:.1f}" font-family="{FONT_SERIF}" font-size="9.4" font-style="italic" fill="{theme["c_ghost"]}">Баг 2013: считал mod 2¹⁰²⁴</text>'
+                f'<text x="{hx - 7:.1f}" y="{y_top + 35.5:.1f}" font-family="{FONT_SANS}" font-size="9.0" fill="{theme["ink_2"]}">в Ed. 2 исправлен → Табл. II</text>'
+            )
 
     # 3. Ilona::Montgomeri ladder note (placed cleanly in open space above 0.643..0.651 cluster)
     if "ilona_montgomeri" in col_lookup:
@@ -852,31 +896,46 @@ def build_plate1_svg(data: dict[str, Any], theme_name: str) -> str:
                 f'<text x="{box_x + box_w * 0.5:.1f}" y="{box_y + 24.5:.1f}" text-anchor="middle" font-family="{FONT_SANS}" font-size="9.0" fill="{theme["ink_2"]}">до: {h_sec:.2f} с ({h_sec / cur_sec:.1f}×)</text>'
             )
 
-    # Legend bar (y = 84..106) with actual mini-hatched SVG swatches!
+    # Legend bar (y = 89) with actual mini-hatched SVG swatches!
     legend_items = [
         ("go", theme["c_go"], "Go (REDC + asm)"),
         ("py", theme["c_py"], "Python (без REDC)"),
-        ("base", theme["c_base"], "NTL 6.0 c_lip (эталон)"),
-        ("repo", theme["c_repo"], "Репо Ed. 2 (25/25 ✓)"),
+        ("base", theme["c_base"], "NTL c_lip"),
+        ("repo", theme["c_repo"], "Репо Ed. 2"),
         ("special", theme["c_special"], "Лестница / NAF"),
-        ("ghost", theme["c_ghost"], "limali 2013 (0/25 ✗)"),
+        ("ghost", theme["c_ghost"], "limali 2013 (0/25)"),
+        ("split_cold", theme["c_exp"], "limali†: precalc + exp"),
     ]
-    lx = 36.0
+    lx = 34.0
     ly = 89.0
     for idx, (rec, col, lbl) in enumerate(legend_items):
-        d_s, b_s = draw_legend_swatch(f"p1_leg_{idx}_{theme_name}", lx, ly, col, rec, theme)
-        defs.append(d_s)
-        body.append(b_s)
+        if rec == "split_cold":
+            d_s1, b_s1 = draw_hatched_rect(
+                f"p1_leg_{idx}_p_{theme_name}", lx, ly, 16.0, 5.5,
+                theme["c_pre"], "pre", theme, f"swatch_p1_pre_{idx}",
+                amp=0.15, pad=2.0, stroke_scale=0.72, contour_width=1.0
+            )
+            d_s2, b_s2 = draw_hatched_rect(
+                f"p1_leg_{idx}_e_{theme_name}", lx, ly + 5.5, 16.0, 5.5,
+                theme["c_exp"], "exp", theme, f"swatch_p1_exp_{idx}",
+                amp=0.15, pad=2.0, stroke_scale=0.72, contour_width=1.0
+            )
+            defs.extend([d_s1, d_s2])
+            body.extend([b_s1, b_s2])
+        else:
+            d_s, b_s = draw_legend_swatch(f"p1_leg_{idx}_{theme_name}", lx, ly, col, rec, theme)
+            defs.append(d_s)
+            body.append(b_s)
         body.append(
-            f'<text x="{lx + 22:.1f}" y="{ly + 9.2:.1f}" font-family="{FONT_SANS}" font-size="10.0" fill="{theme["ink_2"]}">{esc(lbl)}</text>'
+            f'<text x="{lx + 21:.1f}" y="{ly + 9.1:.1f}" font-family="{FONT_SANS}" font-size="9.5" fill="{theme["ink_2"]}">{esc(lbl)}</text>'
         )
-        lx += 22.0 + len(lbl) * 5.95 + 17.0
+        lx += 21.0 + len(lbl) * 5.65 + 13.0
 
-    # Minor note for Shamir* and Popova
+    # Minor note for Shamir* and limali†
     cpu_short = short_cpu_label(meta["cpu"])
     footer_left = (
-        f"{cpu_short} • MSVC {meta.get('msvc_short', '/O2 x64')} • NTL 6.0 c_lip • "
-        f"seed={meta['seed']} • медиана 5 раундов • *Shamir — 4-част. radix-split"
+        f"{cpu_short} • MSVC {meta.get('msvc_short', '/O2 x64')} • seed={meta['seed']} • "
+        f"*Shamir — 4-част. radix-split • †limali Ed. 2 cold (precalc + exp, 25/25 ✓)"
     )
     footer_right = "См. Табл. II для методов с фиксированным основанием"
 
