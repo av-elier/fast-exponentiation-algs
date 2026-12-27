@@ -7,23 +7,22 @@ ShamirUnsigned::ShamirUnsigned()
 {
     setAuthor(L"Svetlana Popova");
     setMethod(L"ShamirUnsigned");
-    gseq = NULL;
-	nseq = NULL;
-	xseq = NULL;
 	gsize = 0;
 	r = 0;
 }
 
 ShamirUnsigned::~ShamirUnsigned()
 {
-    delete []gseq;
-	delete []nseq;
-	delete []xseq;
 }
 
 void ShamirUnsigned::precalculate(ZZ_p x, ZZ exponent)
 {
-	ZZ base = conv<ZZ>(64);
+	long bits = NumBits(exponent);
+	long targetParts = bits >= 4 ? 4 : 1;
+	long chunkBits = (bits + targetParts - 1) / targetParts;
+	if (chunkBits < 1)
+		chunkBits = 1;
+	ZZ base = conv<ZZ>(1) << chunkBits;
 
 	r = FromDecToAny(exponent, base);
 	gseqCalc(x, base, r);
@@ -31,15 +30,11 @@ void ShamirUnsigned::precalculate(ZZ_p x, ZZ exponent)
 
 long ShamirUnsigned::getLen(long size)
 {
-	long len=0;
-	long templ=0;
+	long len = 0;
 	for (long i = 0; i < size; i++)
 	{
-		if (nseq[i] == 0)
-			templ = 0;
-		else
-			templ = NumBits(nseq[i]);
-		if (templ >= len)
+		long templ = IsZero(nseq[i]) ? 0 : NumBits(nseq[i]);
+		if (templ > len)
 			len = templ;
 	}
 	return len;
@@ -47,37 +42,31 @@ long ShamirUnsigned::getLen(long size)
 
 void ShamirUnsigned::xseqCalc(ZZ_p x, ZZ base, long size)
 {
-	delete []xseq;
-	xseq = new ZZ_p[size];
+	xseq.assign(size, conv<ZZ_p>(1));
+	if (size <= 0)
+		return;
 	xseq[0] = x;
 
-	if (size > 1)
-	{
-		for (long i = 1; i < size; i++)
-			xseq[i] = xInDegBase(x, power(base,i));
-	}
+	for (long i = 1; i < size; i++)
+		xseq[i] = xInDegBase(xseq[i - 1], base);
 }
 
 void ShamirUnsigned::gseqCalc(ZZ_p x, ZZ base, long size)
 {
 	xseqCalc(x, base, size);
 
-	gsize = pow(2.0,size);
-	long* iseq = new long[gsize];
-	gseq = new ZZ_p[gsize];
+	gsize = 1L << size;
+	gseq.assign(gsize, conv<ZZ_p>(1));
 
-	for (long i = 0; i < gsize; i++)
-		iseq[i]=i;
-
-	int deg = 0;
 	for (long i = 0; i < gsize; i++)
 	{
-		gseq[i] = 1;
+		ZZ_p val = conv<ZZ_p>(1);
 		for (long j = 0; j < size; j++)
 		{
-			deg = bit(iseq[i],j);
-			gseq[i] *= power(xseq[j], deg);
+			if ((i >> j) & 1L)
+				val *= xseq[j];
 		}
+		gseq[i] = val;
 	}
 }
 
@@ -86,34 +75,42 @@ ZZ_p ShamirUnsigned::xInDegBase(ZZ_p x, ZZ base)
 	ZZ_p y = conv<ZZ_p>(1);
 	int l = NumBits(base);
 
-	for(int i = 0; i < l; ++i)
+	for (int i = 0; i < l; ++i)
 	{
 		if (bit(base, i) == 1)
 			y *= x;
-		x *= x;
+		if (i + 1 < l)
+			sqr(x, x);
 	}
 
 	return y;
 }
 
-ZZ_p ShamirUnsigned::exp(ZZ_p x,ZZ exponent)
+ZZ_p ShamirUnsigned::exp(ZZ_p x, ZZ exponent)
 {
+	if (IsZero(exponent))
+		return conv<ZZ_p>(1);
+	if (IsZero(x))
+		return conv<ZZ_p>(0);
+
 	precalculate(x, exponent);
 
-	long l;
-	l = getLen(r);
+	long l = getLen(r);
 	ZZ_p y = conv<ZZ_p>(1);
-	long i = 0;
 
-	for (long k = l-1; k >=0; k--)
+	for (long k = l - 1; k >= 0; k--)
 	{
-		sqr(y,y);
+		sqr(y, y);
 
+		long i = 0;
 		for (long j = 0; j < r; j++)
-			i += bit(nseq[r-1-j], k) * pow(2.0, j);
+		{
+			if (bit(nseq[r - 1 - j], k))
+				i |= (1L << j);
+		}
 
-		y *= gseq[i];
-		i = 0;
+		if (i != 0)
+			y *= gseq[i];
 	}
 
 	return y;
@@ -122,21 +119,18 @@ ZZ_p ShamirUnsigned::exp(ZZ_p x,ZZ exponent)
 long ShamirUnsigned::FromDecToAny(ZZ exponent, ZZ base)
 {
 	ZZ newExp = exponent;
-	ZZ temp;
 	long r_ = 1;
 
 	if (newExp < base)
 	{
-		nseq = new ZZ[r_];
-		nseq[0] = newExp;
+		nseq.assign(1, newExp);
 	}
 	else
 	{
-		while (newExp > base)
+		while (newExp >= base)
 		{
-			temp = newExp % base;
 			r_++;
-			newExp = newExp/base;
+			newExp = newExp / base;
 		}
 
 		nseqCalc(exponent, base, r_);
@@ -145,27 +139,24 @@ long ShamirUnsigned::FromDecToAny(ZZ exponent, ZZ base)
 	return r_;
 }
 
-void ShamirUnsigned::VectInvert(ZZ* v, long size)
+void ShamirUnsigned::VectInvert(const std::vector<ZZ>& v)
 {
-	nseq = new ZZ[size];
-
-	for(long i = 0; i < size; i++)
-		nseq[i]=v[size-1-i];
+	nseq.resize(v.size());
+	for (size_t i = 0; i < v.size(); i++)
+		nseq[i] = v[v.size() - 1 - i];
 }
 
 void ShamirUnsigned::nseqCalc(ZZ exponent, ZZ base, long r_)
 {
-	ZZ* tempn = new ZZ[r_];
+	std::vector<ZZ> tempn(r_);
 	ZZ newExp = exponent;
-	ZZ temp;
 
 	for (long i = 0; i < r_; i++)
 	{
-		temp = newExp % base;
-		tempn[i]=temp;
-		newExp = newExp/base;
+		tempn[i] = newExp % base;
+		newExp = newExp / base;
 	}
 
-	VectInvert(tempn, r_);
+	VectInvert(tempn);
 }
 

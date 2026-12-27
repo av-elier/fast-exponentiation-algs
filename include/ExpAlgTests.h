@@ -17,6 +17,10 @@
 
 #include "ExpAlgInterfaces.h"
 #include "algorithms/adelier/RightToLeftByAdelier.h"
+#include "algorithms/Popova/ShamirUnsigned.h"
+#include "algorithms/Alex_Gusarin/shamirsign.h"
+#include "algorithms/dvork1ng/MultiExpUnsigned.h"
+#include "algorithms/dvork1ng/MultiExpSigned.h"
 
 NTL_CLIENT;
 
@@ -285,6 +289,125 @@ static bool testFixedPowerRepeated(ExpAlgFixedPower *algo) {
 		cout << "\tTEST FAILED! With exception: " << e.what() << endl;
 		return false;
 	}
+}
+
+static bool testVectorAlgos() {
+	bool ok = true;
+	cout << "Vector algorithms:" << endl;
+
+	try {
+		// 1. Valtonis::ShamirSign
+		cout << "  Alex Gusarin's ShamirSign:\t";
+		Valtonis::ShamirSign shamirSign;
+		vector<ZZ> primes;
+		primes.push_back(conv<ZZ>(2));
+		primes.push_back(conv<ZZ>(59));
+		primes.push_back(getTestPrime2048());
+		SetSeed(conv<ZZ>(20131227));
+
+		for (size_t pi = 0; pi < primes.size(); ++pi) {
+			ZZ p = primes[pi];
+			ZZ_p::init(p);
+			bool large = (pi == 2);
+
+			// Vary r upward and downward: 3 -> 2 -> 4 -> 1
+			char rList[] = { 3, 2, 4, 1 };
+			for (size_t ri = 0; ri < 4; ++ri) {
+				char r = rList[ri];
+				vector<ZZ_p> xs(r);
+				vector<ZZ> ns(r);
+				ZZ_p expected = conv<ZZ_p>(1);
+				for (char i = 0; i < r; ++i) {
+					xs[i] = large ? random_ZZ_p() : conv<ZZ_p>(i + 2);
+					ns[i] = large ? RandomBits_ZZ(2048 - i * 300) : conv<ZZ>(i * 7 + 3);
+					if (!(IsZero(xs[i]) && IsZero(ns[i])))
+						expected *= power(xs[i], ns[i]);
+				}
+				if (shamirSign.exp(&xs[0], &ns[0], r) != expected) {
+					cout << "TEST FAILED! (ShamirSign pi=" << pi << ", r=" << (int)r << ")" << endl;
+					ok = false;
+				}
+			}
+
+			// Edge cases: all zero exps, base=0 with exp>0, base=0 with exp=0, base=1, base=p-1
+			{
+				ZZ_p xs[3] = { conv<ZZ_p>(0), conv<ZZ_p>(1), conv<ZZ_p>(p - 1) };
+				ZZ ns0[3] = { conv<ZZ>(0), conv<ZZ>(0), conv<ZZ>(0) };
+				if (shamirSign.exp(xs, ns0, 3) != conv<ZZ_p>(1)) {
+					cout << "TEST FAILED! (ShamirSign zero exps)" << endl;
+					ok = false;
+				}
+				ZZ ns1[3] = { conv<ZZ>(5), conv<ZZ>(3), conv<ZZ>(2) };
+				if (shamirSign.exp(xs, ns1, 3) != conv<ZZ_p>(0)) {
+					cout << "TEST FAILED! (ShamirSign base=0 exp>0)" << endl;
+					ok = false;
+				}
+				ZZ ns2[3] = { conv<ZZ>(0), conv<ZZ>(p - 1), conv<ZZ>(3) };
+				ZZ_p exp2 = power(xs[1], ns2[1]) * power(xs[2], ns2[2]);
+				if (shamirSign.exp(xs, ns2, 3) != exp2) {
+					cout << "TEST FAILED! (ShamirSign base=0 exp=0)" << endl;
+					ok = false;
+				}
+			}
+		}
+		if (ok) cout << "test success" << endl;
+
+		// 2. dvork1ng::MultiExpUnsigned & MultiExpSigned
+		dvork1ng::MultiExpUnsigned multiUnsigned;
+		dvork1ng::MultiExpSigned multiSigned;
+		ExpAlg* multiPair[] = { &multiUnsigned, &multiSigned };
+		for (int mi = 0; mi < 2; ++mi) {
+			bool algOk = true;
+			wcout << L"  " << multiPair[mi]->getAuthor() << L"'s " << multiPair[mi]->getMethod() << L":\t";
+			for (size_t pi = 0; pi < primes.size(); ++pi) {
+				ZZ p = primes[pi];
+				ZZ_p::init(p);
+				bool large = (pi == 2);
+
+				struct PairCase { ZZ_p x; ZZ e; ZZ_p x1; ZZ e1; };
+				vector<PairCase> cases;
+				cases.push_back({ conv<ZZ_p>(0), conv<ZZ>(0), conv<ZZ_p>(0), conv<ZZ>(0) });
+				cases.push_back({ conv<ZZ_p>(0), conv<ZZ>(5), conv<ZZ_p>(1), conv<ZZ>(0) });
+				cases.push_back({ conv<ZZ_p>(1), conv<ZZ>(0), conv<ZZ_p>(0), conv<ZZ>(3) });
+				cases.push_back({ conv<ZZ_p>(0), conv<ZZ>(0), conv<ZZ_p>(p - 1), conv<ZZ>(3) });
+				cases.push_back({ conv<ZZ_p>(p - 1), conv<ZZ>(2), conv<ZZ_p>(p - 1), conv<ZZ>(3) });
+				if (large) {
+					ZZ sparse = (conv<ZZ>(1) << 2047) | (conv<ZZ>(1) << 1024) | conv<ZZ>(1);
+					ZZ dense = (conv<ZZ>(1) << 2047) - 1;
+					cases.push_back({ random_ZZ_p(), sparse, random_ZZ_p(), dense });
+					cases.push_back({ random_ZZ_p(), RandomBits_ZZ(2048), random_ZZ_p(), RandomBits_ZZ(777) });
+					cases.push_back({ random_ZZ_p(), conv<ZZ>(0), random_ZZ_p(), RandomBits_ZZ(2048) });
+					cases.push_back({ random_ZZ_p(), RandomBits_ZZ(2048), random_ZZ_p(), conv<ZZ>(0) });
+					cases.push_back({ random_ZZ_p(), p - 1, conv<ZZ_p>(p - 1), sparse });
+				} else {
+					cases.push_back({ conv<ZZ_p>(p > 2 ? 2 : 1), conv<ZZ>(19), conv<ZZ_p>(p > 11 ? 11 : 1), conv<ZZ>(3) });
+					cases.push_back({ conv<ZZ_p>(p > 7 ? 7 : 1), conv<ZZ>(1), conv<ZZ_p>(p - 1), conv<ZZ>(p - 1) });
+				}
+
+				for (size_t ci = 0; ci < cases.size(); ++ci) {
+					const PairCase& c = cases[ci];
+					ZZ_p expected = power(c.x, c.e) * power(c.x1, c.e1);
+					ZZ_p actual = (mi == 0)
+						? multiUnsigned.exp(c.x, c.e, c.x1, c.e1)
+						: multiSigned.exp(c.x, c.e, c.x1, c.e1);
+					if (actual != expected) {
+						cout << "TEST FAILED! (pi=" << pi << ", ci=" << ci << ": " << actual << " != " << expected << ")" << endl;
+						algOk = false;
+						ok = false;
+					}
+				}
+			}
+			if (algOk) cout << "test success" << endl;
+		}
+	} catch (int) {
+		cout << "\tTEST FAILED! With int exception" << endl;
+		return false;
+	} catch (const std::exception& e) {
+		cout << "\tTEST FAILED! With exception: " << e.what() << endl;
+		return false;
+	}
+
+	return ok;
 }
 
 static bool test(ExpAlg *algo){
