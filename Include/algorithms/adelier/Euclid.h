@@ -8,6 +8,7 @@
 #ifndef EUCLID_H_
 #define EUCLID_H_
 
+#include <vector>
 #include "ExpAlgInterfaces.h"
 
 namespace Adelier {
@@ -23,16 +24,15 @@ private:
 	ExpAlg* simpleAlg;
 	int radixBitCount;
 	int length;
-	ZZ p;
 	ZZ mask;
 	/**
-	 * At <i>i</i> stands <i>x^(2^radixBitCount)</i> <br>
+	 * At <i>i</i> stands <i>x^(2^(i*radixBitCount))</i> <br>
 	 * At 0 stands x
 	 */
-	ZZ_p *xdegs;
+	std::vector<ZZ_p> xdegs;
 
 	void setRadixBitCountAndMask(int radixBitCount);
-	ZZ* toRadixRepresentation(ZZ val);
+	std::vector<ZZ> toRadixRepresentation(ZZ val) const;
 
 };
 
